@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nutriclic — suivi calories</title>
+<meta name="theme-color" content="#2E7D5B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Nutriclic">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<script>
+/* Thème appliqué avant l'affichage, pour éviter un flash clair */
+try {
+  var _t = JSON.parse(localStorage.getItem('kalia') || '{}').theme;
+  document.documentElement.dataset.theme = (_t === 'dark' || (_t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) ? 'dark' : 'light';
+} catch (e) {}
+</script>
+<style>
+:root{--g:#2E7D5B;--gtxt:#2E7D5B;--g2:#E8F5EC;--ink:#1d2430;--mut:#6b7280;--bg:#f6f8f7;--card:#fff;--input:#fff;--line:#e5e7eb;--red:#c0392b;--warnbg:#fff4e5;--warnink:#8a4b00;--head:#2E7D5B;--navbg:#fff;color-scheme:light}
+:root[data-theme="dark"]{--g:#3a9e72;--gtxt:#7fd6ad;--g2:#1f3a2f;--ink:#e8efeb;--mut:#9aaca4;--bg:#0e1512;--card:#17221e;--input:#0e1512;--line:#2a3832;--red:#ff6b5b;--warnbg:#3a2a12;--warnink:#f5c27a;--head:#1d4a36;--navbg:#17221e;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:calc(74px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased}
+header{background:var(--head);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 20px 14px}
+header h1{margin:0;font-size:20px}
+header p{margin:2px 0 0;opacity:.85;font-size:13px}
+main{padding:16px;max-width:640px;margin:0 auto}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+h2{font-size:16px;margin:0 0 12px}
+h3{font-size:13px;color:var(--mut);margin:16px 0 4px;font-weight:600}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:var(--input);color:var(--ink)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{display:block;background:var(--g);color:#fff;border:0;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:600;width:100%;margin-top:12px;cursor:pointer}
+.btn:disabled{opacity:.45}
+.btn.sec{background:var(--g2);color:var(--gtxt)}
+.btn.danger{background:var(--red)}
+.btn.del{display:inline;background:none;color:var(--red);width:auto;margin:0 0 0 6px;padding:2px 6px;font-size:14px}
+.stat{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat div{background:var(--g2);border-radius:12px;padding:12px}
+.stat b{display:block;font-size:20px;color:var(--gtxt)}
+.stat span{font-size:12px;color:var(--mut)}
+.bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;background:var(--g);width:0;transition:width .4s}
+.bar.over i{background:var(--red)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--mut);font-weight:500;font-size:12px}
+.food{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.food small{color:var(--mut);display:block;font-size:12px}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--navbg);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:12px 2px;font-size:13px;color:var(--mut);cursor:pointer}
+nav button.on{color:var(--gtxt);font-weight:700}
+.hide{display:none!important}
+.msg{font-size:14px;color:var(--mut);margin:8px 0 0}
+.err{color:var(--red)}
+.warn{background:var(--warnbg);color:var(--warnink);border-radius:10px;padding:10px;font-size:13px;margin-top:10px}
+.photo-prev{width:100%;border-radius:12px;margin-top:10px}
+.ok{color:var(--gtxt);font-weight:600}
+.over-txt{color:var(--red);font-weight:600}
+.auth{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50;overflow:auto}
+.auth-card{width:100%;max-width:380px;margin:0}
+.auth-title{font-size:24px;font-weight:700;color:var(--gtxt);margin-bottom:4px}
+</style>
+</head>
+<body>
+
+<!-- CONNEXION LOCALE -->
+<section id="auth" class="auth hide">
+  <div class="card auth-card">
+    <div class="auth-title">Nutriclic</div>
+    <p class="msg" id="authSub"></p>
+
+    <div id="formNew" class="hide">
+      <label>Identifiant</label>
+      <input id="aUser" autocomplete="username" autocapitalize="none">
+      <label>Mot de passe (6 caractères minimum)</label>
+      <input id="aPass" type="password" autocomplete="new-password">
+      <label>Confirmer le mot de passe</label>
+      <input id="aPass2" type="password" autocomplete="new-password">
+      <label>Restaurer une sauvegarde (optionnel)</label>
+      <input id="aFile" type="file" accept=".json,application/json">
+      <button class="btn" id="btnCreate">Créer mon espace</button>
+    </div>
+
+    <div id="formLogin" class="hide">
+      <label>Identifiant</label>
+      <input id="lUser" autocomplete="username" autocapitalize="none">
+      <label>Mot de passe</label>
+      <input id="lPass" type="password" autocomplete="current-password">
+      <button class="btn" id="btnLogin">Se connecter</button>
+    </div>
+
+    <div class="msg err" id="authMsg"></div>
+    <p class="msg">Un seul espace par téléphone, stocké sur cet appareil. Sauvegarde avant de désinstaller l'app.</p>
+  </div>
+</section>
+
+<div id="app" class="hide">
+<header>
+  <h1>Nutriclic</h1>
+  <p>Calories, photo d'assiette et objectif de poids</p>
+</header>
+
+<main>
+  <!-- ACCUEIL : journée et journal -->
+  <section id="p-accueil">
+    <div class="card">
+      <label style="margin-top:0">Journée</label>
+      <input type="date" id="day">
+      <div class="stat" style="margin-top:12px">
+        <div><b id="cons">0</b><span>kcal consommées</span></div>
+        <div><b id="rest">—</b><span>restantes aujourd'hui</span></div>
+      </div>
+      <div class="bar" id="bar"><i></i></div>
+      <div class="msg" id="todayMsg"></div>
+    </div>
+
+    <div class="card">
+      <h2>Journal de la journée</h2>
+      <div id="list"></div>
+    </div>
+  </section>
+
+  <!-- AJOUTER : photo et aliments -->
+  <section id="p-ajouter" class="hide">
+    <p class="msg" style="margin:0 0 12px">Ajout pour le <b id="dayLabel"></b></p>
+
+    <div class="card">
+      <h2>Estimer une assiette par photo</h2>
+      <input type="file" id="photo" accept="image/*" capture="environment">
+      <img id="prev" class="photo-prev hide" alt="Aperçu de l'assiette">
+      <button class="btn" id="analyze" disabled>Estimer les calories</button>
+      <div id="photoRes"></div>
+    </div>
+
+    <div class="card">
+      <h2>Ajouter un aliment</h2>
+      <label>Aliment</label>
+      <select id="foodSel"></select>
+      <div class="row">
+        <div><label>Quantité (g)</label><input id="grams" type="number" value="100" min="0"></div>
+        <div><label>Repas</label><select id="meal"></select></div>
+      </div>
+      <button class="btn" id="addFood">Ajouter</button>
+    </div>
+
+    <div class="card">
+      <h2>Saisie libre</h2>
+      <div class="row">
+        <div><label>Nom</label><input id="fname" placeholder="Ex. Sandwich"></div>
+        <div><label>kcal</label><input id="fkcal" type="number" placeholder="ex. 350"></div>
+      </div>
+      <button class="btn sec" id="addFree">Ajouter</button>
+    </div>
+  </section>
+
+  <!-- SUIVI : résultats et pesées -->
+  <section id="p-suivi" class="hide">
+    <div class="card">
+      <h2>Résultats</h2>
+      <div class="stat">
+        <div><b id="rLose">—</b><span>kcal à perdre (total)</span></div>
+        <div><b id="rDaily">—</b><span>objectif kcal / jour</span></div>
+        <div><b id="rCons">—</b><span>kcal consommées (jour choisi)</span></div>
+        <div><b id="rDur">—</b><span>durée totale du régime</span></div>
+      </div>
+      <div class="msg" id="rInfo"></div>
+    </div>
+
+    <div class="card">
+      <h2>Suivi hebdomadaire</h2>
+      <label>Pesée d'aujourd'hui (kg)</label>
+      <input id="wkw" type="number" step="0.1">
+      <button class="btn" id="addW">Enregistrer la pesée</button>
+      <table style="margin-top:14px">
+        <thead><tr><th>Semaine</th><th>Prévu</th><th>Réel</th><th>Écart</th></tr></thead>
+        <tbody id="wkTable"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- PROFIL : profil, apparence, photo, compte et sauvegarde -->
+  <section id="p-profil" class="hide">
+    <div class="card">
+      <h2>Mon profil</h2>
+      <div class="row">
+        <div><label>Prénom</label><input id="prenom"></div>
+        <div><label>Nom</label><input id="nom"></div>
+      </div>
+      <div class="row">
+        <div><label>Âge</label><input id="age" type="number" min="10" max="110"></div>
+        <div><label>Sexe</label>
+          <select id="sexe"><option value="f">Femme</option><option value="h">Homme</option></select>
+        </div>
+      </div>
+      <div class="row">
+        <div><label>Taille (cm)</label><input id="taille" type="number"></div>
+        <div><label>Poids actuel (kg)</label><input id="poids" type="number" step="0.1"></div>
+      </div>
+      <div class="row">
+        <div><label>Poids visé (kg)</label><input id="visee" type="number" step="0.1"></div>
+        <div><label>Activité</label>
+          <select id="activite">
+            <option value="1.2">Sédentaire</option>
+            <option value="1.375">Peu actif</option>
+            <option value="1.55" selected>Actif</option>
+            <option value="1.725">Très actif</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn" id="saveProfile">Enregistrer le profil</button>
+    </div>
+
+    <div class="card">
+      <h2>Apparence</h2>
+      <label style="margin-top:0">Thème</label>
+      <select id="theme">
+        <option value="auto">Automatique (suit le téléphone)</option>
+        <option value="light">Clair</option>
+        <option value="dark">Sombre</option>
+      </select>
+    </div>
+
+    <div class="card">
+      <h2>Photo d'assiette</h2>
+      <label style="margin-top:0">Adresse du service d'analyse</label>
+      <input id="svcurl" type="url" placeholder="https://nutriclic-photo.ton-compte.workers.dev">
+      <label>Ou clé API Anthropic (ce téléphone seulement)</label>
+      <input id="apikey" type="password" placeholder="sk-ant-…">
+      <button class="btn sec" id="saveKey">Enregistrer</button>
+      <div class="msg">Sur un téléphone sans Claude, l'adresse du service suffit : la clé reste sur le serveur. Sans l'un ni l'autre, tu saisis les calories à la main.</div>
+    </div>
+
+    <div class="card">
+      <h2>Compte et sauvegarde</h2>
+      <p class="msg" style="margin-top:0">Connecté en tant que <b id="who"></b>.</p>
+
+      <h3>Créer une sauvegarde</h3>
+      <label>Mot de passe du compte</label>
+      <input id="bkPass" type="password" autocomplete="current-password">
+      <button class="btn sec" id="btnExport">Créer la sauvegarde chiffrée</button>
+      <div class="msg" id="expMsg"></div>
+
+      <h3>Restaurer une sauvegarde</h3>
+      <label>Fichier de sauvegarde</label>
+      <input id="rsFile" type="file" accept=".json,application/json">
+      <label>Mot de passe du compte</label>
+      <input id="rsPass" type="password" autocomplete="current-password">
+      <button class="btn sec" id="btnRestore">Restaurer (remplace les données)</button>
+      <div class="msg" id="rsMsg"></div>
+
+      <button class="btn danger" id="btnLogout">Se déconnecter</button>
+      <div class="msg">Une sauvegarde ne s'ouvre qu'avec ton mot de passe : si tu l'oublies, elle est perdue. Garde le fichier hors de l'app (Fichiers, Drive).</div>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button data-go="accueil" class="on">Accueil</button>
+  <button data-go="ajouter">Ajouter</button>
+  <button data-go="suivi">Suivi</button>
+  <button data-go="profil">Profil</button>
+</nav>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const MEALS = ['Petit-déj', 'Déjeuner', 'Dîner', 'Collation'];
+// kcal pour 100 g : valeurs indicatives, à vérifier (ex. Ciqual)
+const FOODS = [
+  ['Pain blanc', 265], ['Riz cuit', 130], ['Pâtes cuites', 158], ['Pommes de terre cuites', 87],
+  ['Frites', 312], ['Poulet cuit (blanc)', 165], ['Steak haché 5 %', 137], ['Saumon cuit', 206],
+  ['Thon au naturel', 116], ['Lentilles cuites', 116], ['Œuf entier', 143], ['Emmental', 380],
+  ['Yaourt nature', 60], ['Lait demi-écrémé', 46], ['Pomme', 52], ['Banane', 89], ['Avocat', 160],
+  ['Carotte crue', 41], ['Salade verte', 15], ['Amandes', 579], ['Chocolat noir 70 %', 598],
+  ['Croissant', 406], ['Pizza margherita', 266], ['Huile d\'olive', 884], ['Beurre', 717]
+];
+const PROMPT = `Tu es nutritionniste. Analyse cette photo d'assiette : identifie chaque aliment, estime son poids en grammes et ses calories. Réponds UNIQUEMENT avec un objet JSON, sans texte autour, de la forme {"aliments":[{"nom":"","grammes":0,"kcal":0,"proteines":0,"glucides":0,"lipides":0}],"kcal_total":0,"confiance":"faible|moyenne|elevee"}. Les valeurs sont des estimations.`;
+const ITER = 200000;
+const enc = new TextEncoder(), dec = new TextDecoder();
+
+// ---------- Stockage local ----------
+let db = {};
+try { db = JSON.parse(localStorage.getItem('kalia') || '{}'); } catch (e) { db = {}; }
+function save() { try { localStorage.setItem('kalia', JSON.stringify(db)); } catch (e) {} }
+function getAccount() { try { return JSON.parse(localStorage.getItem('kalia-account')); } catch (e) { return null; } }
+
+const today = () => new Date().toLocaleDateString('en-CA');
+const fmt = n => isFinite(n) ? Math.round(n).toLocaleString('fr-FR') : '—';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const mealOpts = () => MEALS.map(m => `<option>${m}</option>`).join('');
+const fmtDay = d => new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+
+// ---------- Chiffrement (Web Crypto, PBKDF2 + AES-GCM) ----------
+const rnd = n => crypto.getRandomValues(new Uint8Array(n));
+const b64 = buf => {
+  const u = new Uint8Array(buf); let s = '';
+  for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000));
+  return btoa(s);
+};
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+async function verifier(pass, salt) {
+  const base = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveBits']);
+  return b64(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: ITER, hash: 'SHA-256' }, base, 256));
+}
+async function aesKey(pass, salt, iter) {
+  const base = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' },
+    base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function checkPass(pass) {
+  const acc = getAccount();
+  return !!acc && (await verifier(pass, unb64(acc.salt))) === acc.hash;
+}
+async function makeBackup(pass) {
+  const salt = rnd(16), iv = rnd(12);
+  const key = await aesKey(pass, salt, ITER);
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify(db)));
+  return { app: 'nutriclic', v: 1, iter: ITER, salt: b64(salt), iv: b64(iv), data: b64(ct) };
+}
+async function readBackup(file, pass) {
+  const pack = JSON.parse(await file.text());
+  if (pack.app !== 'nutriclic') throw new Error('format');
+  const key = await aesKey(pass, unb64(pack.salt), pack.iter);
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(pack.iv) }, key, unb64(pack.data));
+  return JSON.parse(dec.decode(pt));
+}
+
+// ---------- Connexion ----------
+function authErr(t) { $('authMsg').textContent = t; }
+
+function showAuth() {
+  const acc = getAccount();
+  $('app').classList.add('hide');
+  $('auth').classList.remove('hide');
+  authErr('');
+  $('formNew').classList.toggle('hide', !!acc);
+  $('formLogin').classList.toggle('hide', !acc);
+  $('authSub').textContent = acc ? 'Connecte-toi à ton espace sur ce téléphone.' : 'Crée ton espace local sur ce téléphone.';
+  if (acc) $('lUser').value = acc.user;
+}
+
+function enter() {
+  $('auth').classList.add('hide');
+  $('app').classList.remove('hide');
+  $('who').textContent = getAccount().user;
+  if (db.profile) fillProfile(db.profile);
+  $('theme').value = db.theme || 'auto';
+  $('svcurl').value = db.serviceUrl || '';
+  $('apikey').value = db.apiKey || '';
+  applyTheme();
+  show('accueil');
+}
+
+$('btnCreate').onclick = async () => {
+  const user = $('aUser').value.trim(), pass = $('aPass').value, pass2 = $('aPass2').value;
+  const file = $('aFile').files[0];
+  if (!user) return authErr('Choisis un identifiant.');
+  if (pass.length < 6) return authErr('Mot de passe : 6 caractères minimum.');
+  if (pass !== pass2) return authErr('Les mots de passe ne correspondent pas.');
+  authErr('Création…');
+  try {
+    if (file) db = await readBackup(file, pass);
+    const salt = rnd(16);
+    localStorage.setItem('kalia-account', JSON.stringify({ user, salt: b64(salt), hash: await verifier(pass, salt) }));
+    localStorage.setItem('kalia-session', user);
+    save();
+    enter();
+  } catch (e) {
+    authErr(file ? 'Sauvegarde illisible, ou mot de passe différent de celui de la sauvegarde.' : 'Création impossible : ' + e.message);
+  }
+};
+
+$('btnLogin').onclick = async () => {
+  const acc = getAccount();
+  if (!acc) return showAuth();
+  if ($('lUser').value.trim() !== acc.user) return authErr('Identifiant inconnu sur ce téléphone.');
+  authErr('Vérification…');
+  if ((await verifier($('lPass').value, unb64(acc.salt))) !== acc.hash) return authErr('Mot de passe incorrect.');
+  localStorage.setItem('kalia-session', acc.user);
+  $('lPass').value = '';
+  enter();
+};
+
+$('btnLogout').onclick = () => { localStorage.removeItem('kalia-session'); showAuth(); };
+
+// ---------- Sauvegarde ----------
+$('btnExport').onclick = async () => {
+  const pass = $('bkPass').value;
+  if (!(await checkPass(pass))) { $('expMsg').textContent = 'Mot de passe incorrect.'; return; }
+  $('expMsg').textContent = 'Préparation…';
+  const pack = await makeBackup(pass);
+  const name = `nutriclic-${today()}.json`;
+  const json = JSON.stringify(pack);
+  const blob = new Blob([json], { type: 'application/json' });
+  const file = new File([blob], name, { type: 'application/json' });
+  // Dans l'aperçu Claude, la sauvegarde passe par le service de téléchargement de la plateforme
+  const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
+  if (dl) {
+    try {
+      await dl.save({ filename: name, data: json });
+      $('expMsg').textContent = 'Sauvegarde enregistrée.';
+      return;
+    } catch (e) {
+      $('expMsg').textContent = e && e.code === 'declined' ? 'Sauvegarde annulée.' : 'Sauvegarde impossible ici : ouvre l\'app sur un navigateur.';
+      return;
+    }
+  }
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'Sauvegarde Nutriclic' });
+      $('expMsg').textContent = 'Sauvegarde créée. Enregistre-la dans Fichiers ou Drive.';
+      return;
+    }
+  } catch (e) { if (e.name === 'AbortError') { $('expMsg').textContent = ''; return; } }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  $('expMsg').textContent = 'Sauvegarde téléchargée. Enregistre-la hors de l\'app (Fichiers, Drive).';
+};
+
+$('btnRestore').onclick = async () => {
+  const file = $('rsFile').files[0], pass = $('rsPass').value;
+  if (!file) { $('rsMsg').textContent = 'Choisis un fichier de sauvegarde.'; return; }
+  if (!(await checkPass(pass))) { $('rsMsg').textContent = 'Mot de passe incorrect.'; return; }
+  if (!confirm('Remplacer les données actuelles par cette sauvegarde ?')) return;
+  try {
+    db = await readBackup(file, pass);
+    save();
+    fillProfile(db.profile || {});
+    $('theme').value = db.theme || 'auto';
+    $('svcurl').value = db.serviceUrl || '';
+    $('apikey').value = db.apiKey || '';
+    applyTheme();
+    refresh();
+    $('rsMsg').textContent = 'Sauvegarde restaurée.';
+  } catch (e) {
+    $('rsMsg').textContent = 'Sauvegarde illisible, ou mot de passe différent.';
+  }
+};
+
+// ---------- Thème ----------
+function applyTheme() {
+  const t = db.theme || 'auto';
+  const dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#1d4a36' : '#2E7D5B';
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+$('theme').onchange = () => { db.theme = $('theme').value; save(); applyTheme(); };
+
+// ---------- Calculs ----------
+function calc(p) {
+  // Mifflin-St Jeor + facteur d'activité
+  const bmr = 10 * p.poids + 6.25 * p.taille - 5 * p.age + (p.sexe === 'h' ? 5 : -161);
+  const tdee = bmr * p.activite;
+  const lose = Math.max(0, (p.poids - p.visee) * 7700); // ~7 700 kcal par kg de graisse
+  const floor = p.sexe === 'h' ? 1500 : 1200;
+  const daily = lose > 0 ? Math.max(floor, tdee - 500) : tdee; // déficit de 500 kcal/j ≈ 0,45 kg/sem
+  const deficit = Math.max(0, tdee - daily);
+  const days = lose > 0 ? (deficit > 0 ? Math.ceil(lose / deficit) : Infinity) : 0;
+  return { bmr, tdee, lose, daily, deficit, days, weeks: isFinite(days) ? Math.ceil(days / 7) : 0, weekly: deficit * 7 / 7700 };
+}
+
+// ---------- Accueil : journal ----------
+function dayEntries(d) { return (db.log && db.log[d]) || []; }
+
+function addEntry(name, kcal, meal) {
+  const d = $('day').value;
+  db.log = db.log || {};
+  db.log[d] = dayEntries(d).concat({ id: Date.now(), name, kcal: Math.round(kcal) || 0, meal });
+  save(); refresh();
+}
+
+function renderAccueil() {
+  const d = $('day').value;
+  const list = dayEntries(d);
+  const tot = list.reduce((s, e) => s + e.kcal, 0);
+  $('cons').textContent = fmt(tot);
+  if (db.profile) {
+    const r = calc(db.profile);
+    const rest = r.daily - tot;
+    $('rest').textContent = fmt(rest);
+    $('rest').className = rest < 0 ? 'over-txt' : '';
+    $('bar').classList.toggle('over', rest < 0);
+    $('bar').firstElementChild.style.width = Math.min(100, tot / r.daily * 100) + '%';
+    $('todayMsg').textContent = 'Objectif du jour : ' + fmt(r.daily) + ' kcal';
+  } else {
+    $('rest').textContent = '—';
+    $('rest').className = '';
+    $('bar').firstElementChild.style.width = '0';
+    $('todayMsg').textContent = 'Renseigne ton profil pour calculer ton objectif quotidien.';
+  }
+  $('list').innerHTML = list.length
+    ? MEALS.map(m => list.filter(e => e.meal === m).map(e => `
+        <div class="food">
+          <span>${esc(e.name)}<small>${m}</small></span>
+          <span>${fmt(e.kcal)} kcal<button class="btn del" data-id="${e.id}" aria-label="Supprimer">✕</button></span>
+        </div>`).join('')).join('')
+    : '<p class="msg">Aucun aliment ajouté pour ce jour.</p>';
+}
+
+$('list').onclick = e => {
+  const id = e.target.dataset.id;
+  if (!id) return;
+  const d = $('day').value;
+  db.log[d] = dayEntries(d).filter(x => String(x.id) !== id);
+  save(); refresh();
+};
+
+// ---------- Ajouter : aliments ----------
+$('addFood').onclick = () => {
+  const f = FOODS[+$('foodSel').value];
+  const g = +$('grams').value || 0;
+  addEntry(`${f[0]} · ${g} g`, f[1] * g / 100, $('meal').value);
+};
+
+$('addFree').onclick = () => {
+  const kcal = +$('fkcal').value;
+  if (!kcal) { alert('Indique les kcal.'); return; }
+  addEntry($('fname').value.trim() || 'Aliment', kcal, $('meal').value);
+  $('fname').value = ''; $('fkcal').value = '';
+};
+
+// ---------- Ajouter : photo ----------
+let photo = null;
+
+$('photo').onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const img = new Image();
+  img.src = URL.createObjectURL(f);
+  await img.decode();
+  const s = Math.min(1, 1024 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  photo = c.toDataURL('image/jpeg', 0.85);
+  $('prev').src = photo;
+  $('prev').classList.remove('hide');
+  $('analyze').disabled = false;
+  $('photoRes').innerHTML = '';
+};
+
+function photoFallback(msg) {
+  $('photoRes').innerHTML = `
+    <div class="warn">${esc(msg)}</div>
+    <label>Calories de l'assiette (kcal)</label>
+    <input id="pk" type="number" placeholder="ex. 650">
+    <label>Repas</label><select id="pMeal">${mealOpts()}</select>
+    <button class="btn sec" id="pAdd">Ajouter au journal</button>`;
+  $('pAdd').onclick = () => {
+    const k = +$('pk').value;
+    if (!k) { alert('Indique les kcal.'); return; }
+    addEntry('Assiette (photo)', k, $('pMeal').value);
+    $('photoRes').innerHTML = '';
+  };
+}
+
+function showPhoto(d) {
+  const items = d.aliments || [];
+  const total = Math.round(+d.kcal_total || items.reduce((s, a) => s + (+a.kcal || 0), 0));
+  $('photoRes').innerHTML = items.map(a => `
+      <div class="food">
+        <span>${esc(a.nom)}<small>${esc(a.grammes ?? '?')} g · P ${esc(a.proteines ?? 0)} g · G ${esc(a.glucides ?? 0)} g · L ${esc(a.lipides ?? 0)} g</small></span>
+        <span>${fmt(a.kcal)} kcal</span>
+      </div>`).join('') + `
+    <p class="msg">Confiance : ${esc(d.confiance || 'moyenne')}. Estimation indicative.</p>
+    <label>Total estimé (modifiable, kcal)</label>
+    <input id="pk" type="number" value="${total}">
+    <label>Repas</label><select id="pMeal">${mealOpts()}</select>
+    <button class="btn" id="pAdd">Ajouter au journal</button>`;
+  $('pAdd').onclick = () => {
+    const names = items.map(a => a.nom).join(', ') || 'Assiette';
+    addEntry('Photo : ' + names, +$('pk').value || 0, $('pMeal').value);
+    $('photoRes').innerHTML = '';
+  };
+}
+
+$('analyze').onclick = async () => {
+  if (!db.serviceUrl && !db.apiKey) {
+    photoFallback("Ajoute l'adresse du service d'analyse dans Profil pour une estimation automatique.");
+    return;
+  }
+  $('analyze').disabled = true;
+  $('photoRes').innerHTML = '<p class="msg">Analyse de l\'assiette…</p>';
+  try {
+    const r = await fetch(db.serviceUrl || 'https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-api-key': db.apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-haiku-5-5',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: [
+          { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: photo.split(',')[1] } },
+          { type: 'text', text: PROMPT }
+        ] }]
+      })
+    });
+    if (!r.ok) throw new Error('erreur ' + r.status);
+    const j = await r.json();
+    const txt = j.content.filter(b => b.type === 'text').map(b => b.text).join('');
+    const d = JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1));
+    showPhoto(d);
+  } catch (err) {
+    photoFallback('Analyse impossible (' + err.message + '). Vérifie la clé et la connexion.');
+  } finally {
+    $('analyze').disabled = false;
+  }
+};
+
+// ---------- Profil ----------
+const PROFILE_KEYS = ['prenom', 'nom', 'age', 'sexe', 'taille', 'poids', 'visee', 'activite'];
+
+function fillProfile(p) {
+  PROFILE_KEYS.forEach(k => { if (p[k] !== undefined) $(k).value = p[k]; });
+}
+
+$('saveProfile').onclick = () => {
+  const p = {
+    prenom: $('prenom').value.trim(), nom: $('nom').value.trim(),
+    age: +$('age').value, sexe: $('sexe').value,
+    taille: +$('taille').value, poids: +$('poids').value,
+    visee: +$('visee').value, activite: +$('activite').value
+  };
+  if (!p.age || !p.taille || !p.poids || !p.visee) {
+    alert('Âge, taille, poids actuel et poids visé sont nécessaires.');
+    return;
+  }
+  db.profile = p;
+  db.start = db.start || today();
+  save(); refresh(); show('suivi');
+};
+
+$('saveKey').onclick = () => {
+  db.serviceUrl = $('svcurl').value.trim();
+  db.apiKey = $('apikey').value.trim();
+  save();
+  alert('Réglages photo enregistrés sur cet appareil.');
+};
+
+// ---------- Suivi : résultats et pesées ----------
+function renderSuivi() {
+  const p = db.profile;
+  if (!p) { $('rInfo').textContent = 'Renseigne ton profil pour voir tes résultats.'; return; }
+  const r = calc(p);
+  const cons = dayEntries($('day').value).reduce((s, e) => s + e.kcal, 0);
+  $('rLose').textContent = fmt(r.lose);
+  $('rDaily').textContent = fmt(r.daily);
+  $('rCons').textContent = fmt(cons);
+  $('rDur').textContent = r.days > 0 && isFinite(r.days) ? r.weeks + ' sem.' : '—';
+
+  let info = `Poids à perdre : ${Math.max(0, p.poids - p.visee).toFixed(1)} kg. `;
+  if (r.lose === 0) info += 'Poids visé atteint : pas de déficit à calculer. ';
+  else if (!isFinite(r.days)) info += "Déficit impossible avec l'objectif minimal : vérifie le poids visé. ";
+  else info += `Déficit visé ${fmt(r.deficit)} kcal/jour, soit environ ${r.weekly.toFixed(2)} kg par semaine, soit ${r.days} jours au total. `;
+  info += `Métabolisme de base ${fmt(r.bmr)} kcal, dépense totale ${fmt(r.tdee)} kcal.`;
+  $('rInfo').textContent = info;
+
+  const start = db.start || today();
+  const weigh = db.weights || [];
+  const weekOf = d => Math.floor((new Date(d) - new Date(start)) / (7 * 864e5));
+  const n = Math.min(r.weeks, 104);
+  let rows = '';
+  for (let i = 0; i <= n; i++) {
+    const planned = r.lose > 0 ? Math.max(p.visee, p.poids - r.weekly * i) : p.poids;
+    const logs = weigh.filter(x => weekOf(x.d) === i).sort((a, b) => (a.d < b.d ? -1 : 1));
+    const actual = logs.length ? logs[logs.length - 1].kg : null;
+    const diff = actual === null ? null : actual - planned;
+    const cls = diff === null ? '' : diff > 0 ? 'over-txt' : 'ok';
+    rows += `<tr><td>${i}</td><td>${planned.toFixed(1)} kg</td>
+      <td>${actual === null ? '—' : actual.toFixed(1) + ' kg'}</td>
+      <td class="${cls}">${diff === null ? '—' : (diff > 0 ? '+' : '') + diff.toFixed(1)}</td></tr>`;
+  }
+  $('wkTable').innerHTML = rows;
+}
+
+$('addW').onclick = () => {
+  const kg = +$('wkw').value;
+  if (!kg) return;
+  db.weights = (db.weights || []).concat({ d: today(), kg });
+  save();
+  $('wkw').value = '';
+  renderSuivi();
+};
+
+// ---------- Navigation ----------
+const PAGES = ['accueil', 'ajouter', 'suivi', 'profil'];
+
+function show(name) {
+  PAGES.forEach(n => $('p-' + n).classList.toggle('hide', n !== name));
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.go === name));
+  refresh();
+  window.scrollTo(0, 0);
+}
+
+function refresh() {
+  renderAccueil();
+  renderSuivi();
+  $('dayLabel').textContent = fmtDay($('day').value);
+}
+
+// ---------- Démarrage ----------
+$('day').value = today();
+$('day').addEventListener('change', refresh);
+$('meal').innerHTML = mealOpts();
+$('foodSel').innerHTML = FOODS.map((f, i) => `<option value="${i}">${f[0]} (${f[1]} kcal/100 g)</option>`).join('');
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.dataset.go));
+
+const acc0 = getAccount();
+if (acc0 && localStorage.getItem('kalia-session') === acc0.user) enter();
+else showAuth();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
