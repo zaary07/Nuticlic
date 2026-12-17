@@ -231,8 +231,12 @@ nav button.on svg{stroke-width:2.4}
       <input id="aPass" type="password" autocomplete="new-password">
       <label>Confirmer le mot de passe</label>
       <input id="aPass2" type="password" autocomplete="new-password">
-      <label>Restaurer une sauvegarde (optionnel)</label>
-      <input id="aFile" type="file" accept=".json,application/json" style="padding-top:12px">
+      <label class="drop" for="aFile" style="margin:14px 0 0">
+        <input type="file" id="aFile" accept=".json,application/json" class="sr">
+        <div class="dic"><svg viewBox="0 0 24 24"><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/><path d="M12 3v12M7 8l5-5 5 5"/></svg></div>
+        <b id="aFileName">Restaurer une sauvegarde (optionnel)</b>
+        <small>Choisis le fichier nutriclic-….json enregistré dans Fichiers</small>
+      </label>
       <button class="btn" id="btnCreate">Créer mon espace</button>
     </div>
 
@@ -479,15 +483,20 @@ nav button.on svg{stroke-width:2.4}
         <div class="sec-b">
           <p class="msg" style="margin-top:0">Connecté en tant que <b id="who" style="color:var(--ink)"></b>.</p>
 
-          <div class="sub">Sauvegarder</div>
+          <div class="sub">Sauvegarder dans Fichiers</div>
+          <p class="msg" style="margin:6px 0 0" id="bkInfo"></p>
           <label style="margin-top:10px">Mot de passe du compte</label>
           <input id="bkPass" type="password" autocomplete="current-password">
-          <button class="btn ghost" id="btnExport">Créer la sauvegarde chiffrée</button>
-          <div class="msg" id="expMsg"></div>
+          <button class="btn" id="btnExport">Enregistrer la sauvegarde dans Fichiers</button>
+          <div class="msg" id="expMsg">Sur iPhone et Android, choisis « Enregistrer dans Fichiers ». Crée un dossier « Nutriclic » pour les retrouver facilement.</div>
 
-          <div class="sub">Restaurer</div>
-          <label style="margin-top:10px">Fichier de sauvegarde</label>
-          <input id="rsFile" type="file" accept=".json,application/json" style="padding-top:12px">
+          <div class="sub">Restaurer une sauvegarde</div>
+          <label class="drop" for="rsFile" style="margin:12px 0 0">
+            <input type="file" id="rsFile" accept=".json,application/json" class="sr">
+            <div class="dic"><svg viewBox="0 0 24 24"><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/><path d="M12 3v12M7 8l5-5 5 5"/></svg></div>
+            <b id="rsName">Choisir une sauvegarde</b>
+            <small>Le sélecteur s'ouvre sur tes fichiers : choisis le nutriclic-….json</small>
+          </label>
           <label>Mot de passe du compte</label>
           <input id="rsPass" type="password" autocomplete="current-password">
           <button class="btn ghost" id="btnRestore">Restaurer (remplace les données)</button>
@@ -557,6 +566,16 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const fmtDay = d => cap(new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }));
 const initials = p => ((p.prenom || '').charAt(0) + (p.nom || '').charAt(0)).toUpperCase() || 'NA';
+const slug = s => (s || 'compte').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'compte';
+const markBk = () => { localStorage.setItem('kalia-bk', today()); renderBk(); };
+function renderBk() {
+  const el = $('bkInfo');
+  if (!el) return;
+  const d = localStorage.getItem('kalia-bk');
+  el.textContent = d
+    ? 'Dernière sauvegarde : ' + new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) + '.'
+    : 'Aucune sauvegarde sur ce téléphone pour l’instant.';
+}
 let toastT;
 function toast(t) {
   $('toast').textContent = t;
@@ -658,6 +677,8 @@ $('btnLogin').onclick = async () => {
 };
 
 $('btnLogout').onclick = () => { localStorage.removeItem('kalia-session'); showAuth(); };
+$('aFile').onchange = e => { const f = e.target.files[0]; $('aFileName').textContent = f ? f.name : 'Restaurer une sauvegarde (optionnel)'; };
+$('rsFile').onchange = e => { const f = e.target.files[0]; $('rsName').textContent = f ? f.name : 'Choisir une sauvegarde'; };
 
 // ---------- Sauvegarde ----------
 $('btnExport').onclick = async () => {
@@ -665,21 +686,23 @@ $('btnExport').onclick = async () => {
   if (!(await checkPass(pass))) { $('expMsg').textContent = 'Mot de passe incorrect.'; return; }
   $('expMsg').textContent = 'Préparation…';
   const pack = await makeBackup(pass);
-  const name = `nutriclic-${today()}.json`;
+  const name = `nutriclic-${slug(getAccount().user)}-${today()}.json`;
   const json = JSON.stringify(pack);
   const blob = new Blob([json], { type: 'application/json' });
   const file = new File([blob], name, { type: 'application/json' });
   try {
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({ files: [file], title: 'Sauvegarde Nutriclic' });
-      $('expMsg').textContent = 'Sauvegarde créée. Enregistre-la dans Fichiers ou Drive.';
+      markBk();
+      $('expMsg').textContent = 'Sauvegarde enregistrée. Garde ce fichier dans Fichiers (dossier Nutriclic) pour la retrouver.';
       return;
     }
   } catch (e) { if (e.name === 'AbortError') { $('expMsg').textContent = ''; return; } }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
-  $('expMsg').textContent = 'Sauvegarde téléchargée. Enregistre-la hors de l\'app (Fichiers, Drive).';
+  markBk();
+  $('expMsg').textContent = 'Sauvegarde téléchargée. Ouvre Fichiers › Téléchargements pour la retrouver, puis déplace-la dans Nutriclic.';
 };
 
 $('btnRestore').onclick = async () => {
@@ -1028,6 +1051,7 @@ function fillProfile(p) {
 }
 
 function renderProfil() {
+  renderBk();
   const p = db.profile;
   if (!p) {
     $('av').textContent = 'NA';
