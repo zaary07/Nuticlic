@@ -19,81 +19,198 @@ try {
 } catch (e) {}
 </script>
 <style>
-:root{--accent:#0F8F6E;--accent2:#0B6E55;--accent-soft:#E3F4EE;--gold:#B8912A;--bg:#F3F6F5;--card:#FFFFFF;--input:#FFFFFF;--ink:#101827;--mut:#6B7785;--line:#E4EAE8;--red:#D9483B;--warnbg:#FFF5E6;--warnink:#8A5300;--navbg:rgba(255,255,255,.94);color-scheme:light}
-:root[data-theme="dark"]{--accent:#37C79C;--accent2:#15896A;--accent-soft:#14312A;--gold:#E7C462;--bg:#09100E;--card:#111B18;--input:#0C1512;--ink:#EAF2EF;--mut:#8DA29A;--line:#1E2D28;--red:#FF7B6C;--warnbg:#332512;--warnink:#F2C77E;--navbg:rgba(17,27,24,.94);color-scheme:dark}
+:root{--accent:#0F8F6E;--accent2:#0B6E55;--soft:#E7F5F0;--ink:#0F172A;--mut:#64748B;--line:#E2E8F0;--line2:#CBD5E1;--bg:#F4F7F6;--bgA:rgba(244,247,246,.88);--card:#FFFFFF;--input:#FFFFFF;--red:#DC2626;--redsoft:#FDECEC;--warnbg:#FFF7E8;--warnink:#8A5300;--navbg:rgba(255,255,255,.94);color-scheme:light}
+:root[data-theme="dark"]{--accent:#34C79A;--accent2:#128A69;--soft:#12302A;--ink:#EEF4F1;--mut:#94A3A0;--line:#1F2B28;--line2:#2E3E39;--bg:#08100E;--bgA:rgba(8,16,14,.88);--card:#101A17;--input:#0B1412;--red:#F87171;--redsoft:#3A1717;--warnbg:#2F2412;--warnink:#F5CD86;--navbg:rgba(16,26,23,.94);color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:-apple-system,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;padding-bottom:120px;-webkit-font-smoothing:antialiased}
-.top{background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff;padding:calc(20px + env(safe-area-inset-top)) 22px 30px;border-radius:0 0 30px 30px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
-.brand{display:flex;align-items:center;gap:12px}
-.brand svg{width:42px;height:42px;flex:none}
-.brand h1{margin:0;font-size:22px;font-weight:700;letter-spacing:.2px}
-.brand p{margin:2px 0 0;font-size:12px;opacity:.85}
-main{padding:0 16px;max-width:640px;margin:-18px auto 0}
-.ptitle{font-size:22px;font-weight:700;margin:22px 4px 14px;letter-spacing:-.2px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:14px}
-.card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
-h2{font-size:16px;margin:0;font-weight:700}
-h3{font-size:12px;color:var(--mut);margin:16px 0 6px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
-label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:14px 0 6px}
-input,select{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:14px;font-size:16px;background:var(--input);color:var(--ink);font-family:inherit;appearance:none;-webkit-appearance:none}
-input[type=date]{min-height:46px}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.hero{display:flex;align-items:center;gap:18px}
-.ring-box{position:relative;width:150px;height:150px;flex:none}
-.ring-box svg{width:100%;height:100%;transform:rotate(-90deg)}
-.rt{fill:none;stroke:var(--line);stroke-width:11}
-.rp{fill:none;stroke:var(--accent);stroke-width:11;stroke-linecap:round;transition:stroke-dashoffset .6s ease}
-.rp.over{stroke:var(--red)}
-.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.ring-center b{font-size:26px;font-weight:800;letter-spacing:-.5px}
-.ring-center span{font-size:12px;color:var(--mut);margin-top:2px}
-.hero-info{flex:1;min-width:0}
-.kv{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--mut)}
-.kv:last-of-type{border-bottom:0}
-.kv b{color:var(--ink);font-size:17px;font-weight:700}
-.kv b.over{color:var(--red)}
-.msg{font-size:13px;color:var(--mut);margin:10px 0 0;line-height:1.45}
-.err{color:var(--red)}
-.btn{display:block;width:100%;margin-top:14px;padding:14px 18px;border:0;border-radius:16px;background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff;font:inherit;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 6px 18px rgba(15,143,110,.25)}
-.btn:disabled{opacity:.45;box-shadow:none}
-.btn.sec{background:var(--accent-soft);color:var(--accent);box-shadow:none}
-.btn.danger{background:var(--red);box-shadow:none}
-.btn.del{display:inline-block;width:auto;margin:0;padding:2px 8px;background:none;color:var(--red);box-shadow:none;font-size:16px}
-.goals{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
-.goal{border:1.5px solid var(--line);border-radius:18px;padding:14px 12px;background:var(--input);color:var(--ink);text-align:left;cursor:pointer;font:inherit}
-.goal svg{width:26px;height:26px;fill:none;stroke:var(--mut);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.goal b{display:block;margin-top:10px;font-size:14px;font-weight:700}
-.goal span{display:block;margin-top:3px;font-size:12px;color:var(--mut);line-height:1.35}
-.goal.on{border-color:var(--accent);background:var(--accent-soft)}
-.goal.on svg{stroke:var(--accent)}
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.tile{background:var(--accent-soft);border-radius:18px;padding:14px}
-.tile b{display:block;font-size:20px;font-weight:800;color:var(--accent);letter-spacing:-.3px}
-.tile span{font-size:12px;color:var(--mut)}
-.food{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
-.food:last-child{border-bottom:0}
-.food small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
-.food .kc{white-space:nowrap;font-weight:700}
-.date-input{width:auto;min-width:150px;padding:9px 12px;border-radius:12px;font-size:14px}
-.wk{width:100%;border-collapse:collapse;font-size:14px}
-.wk th{color:var(--mut);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.05em;text-align:left;padding:8px 4px;border-bottom:1px solid var(--line)}
-.wk td{padding:10px 4px;border-bottom:1px solid var(--line)}
-.wk tr:last-child td{border-bottom:0}
-.ok{color:var(--accent);font-weight:700}
-.bad{color:var(--red);font-weight:700}
-.warn{background:var(--warnbg);color:var(--warnink);border-radius:14px;padding:12px;font-size:13px;margin-top:12px;line-height:1.45}
-.photo-prev{width:100%;border-radius:16px;margin-top:12px}
+body{margin:0;font-family:-apple-system,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;padding-bottom:124px;-webkit-font-smoothing:antialiased;font-size:15px}
+h1,h2,h3{margin:0}
+button{font-family:inherit}
 .hide{display:none!important}
-.auth{position:fixed;inset:0;background:radial-gradient(circle at 50% 0%,var(--accent-soft),var(--bg) 65%);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50;overflow:auto}
-.auth-card{width:100%;max-width:380px;margin:0}
-.auth-brand{display:flex;flex-direction:column;align-items:center;text-align:center;margin-bottom:8px}
-.auth-brand svg{width:64px;height:64px}
-.auth-brand b{font-size:24px;margin-top:8px;letter-spacing:-.3px}
-nav{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:6px;background:var(--navbg);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:24px;box-shadow:0 12px 32px rgba(0,0,0,.18);z-index:40;max-width:616px;margin:0 auto}
-nav button{border:0;background:none;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 0 8px;border-radius:18px;cursor:pointer;font:inherit;font-size:11px;font-weight:600}
+.sr{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+
+/* Barre du haut */
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;padding:calc(12px + env(safe-area-inset-top)) 20px 12px;background:var(--bgA);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;letter-spacing:-.2px}
+.brand svg{width:32px;height:32px}
+.av-btn{width:36px;height:36px;border-radius:12px;border:0;background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff;font-weight:800;font-size:13px;cursor:pointer}
+
+main{max-width:640px;margin:0 auto;padding:0 18px}
+.eyebrow{font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.09em;margin:22px 2px 6px}
+.ptitle{font-size:28px;font-weight:800;letter-spacing:-.6px;margin:0 2px 18px}
+
+/* Cartes et titres de section */
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:14px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 10px 26px rgba(15,23,42,.05)}
+.sh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px}
+.sh h2{font-size:17px;font-weight:700}
+.link{background:none;border:0;color:var(--accent);font-weight:700;font-size:13px;cursor:pointer;padding:4px 0;text-align:left}
+.msg{font-size:13px;color:var(--mut);margin:10px 0 0;line-height:1.5}
+.err{color:var(--red)}
+.empty{text-align:center;color:var(--mut);padding:26px 12px 22px;font-size:14px;line-height:1.5}
+.empty svg{width:34px;height:34px;stroke:var(--line2);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;margin-bottom:8px}
+
+/* Formulaires */
+label{display:block;font-size:12px;font-weight:700;color:var(--mut);margin:16px 0 7px;letter-spacing:.02em}
+input,select{width:100%;height:50px;padding:0 15px;border:1px solid var(--line);border-radius:15px;font-size:16px;background:var(--input);color:var(--ink);font-family:inherit;appearance:none;-webkit-appearance:none;outline:none;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--soft)}
+input[type=date]{min-width:0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row>div{min-width:0}
+
+/* Boutons */
+.btn{display:block;width:100%;margin-top:16px;height:52px;padding:0 18px;border:0;border-radius:16px;background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 8px 20px rgba(15,143,110,.25);transition:transform .08s}
+.btn:active{transform:scale(.985)}
+.btn:disabled{opacity:.45;box-shadow:none}
+.btn.ghost{background:var(--soft);color:var(--accent);box-shadow:none}
+.btn.danger{background:var(--red);box-shadow:none}
+.btn.sm{height:44px;width:auto;margin:0;padding:0 16px;font-size:14px;border-radius:14px}
+.ib{width:40px;height:40px;border-radius:14px;border:0;background:var(--soft);color:var(--accent);font-size:20px;font-weight:700;cursor:pointer;display:grid;place-items:center;flex:none}
+.ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.x{width:32px;height:32px;border-radius:11px;border:0;background:var(--redsoft);color:var(--red);cursor:pointer;display:grid;place-items:center;flex:none}
+.x svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+
+/* Accueil : jour */
+.dnav{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:8px;margin-bottom:14px}
+.dtxt{flex:1;text-align:center;min-width:0}
+.dtxt b{display:block;font-size:15px;font-weight:700}
+.dtxt .link{display:inline-block;text-align:center;font-size:12px;width:100%}
+
+/* Accueil : carte de synthèse */
+.hero{background:linear-gradient(150deg,var(--accent2),var(--accent));color:#fff;border:0;box-shadow:0 16px 36px rgba(11,110,85,.28);padding:20px}
+.hero-row{display:flex;align-items:center;gap:18px}
+.ring-box{position:relative;width:158px;height:158px;flex:none}
+.ring-box svg{width:100%;height:100%;transform:rotate(-90deg)}
+.rt{fill:none;stroke:rgba(255,255,255,.22);stroke-width:11}
+.rp{fill:none;stroke:#fff;stroke-width:11;stroke-linecap:round;transition:stroke-dashoffset .6s ease}
+.rp.over{stroke:#FFC9BD}
+.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring-center b{font-size:30px;font-weight:800;letter-spacing:-.8px;line-height:1}
+.ring-center span{font-size:11px;opacity:.85;margin-top:6px;text-align:center;line-height:1.25;max-width:90px}
+.hero-kv{flex:1;min-width:0}
+.badge{display:inline-block;background:rgba(255,255,255,.2);padding:5px 11px;border-radius:999px;font-size:12px;font-weight:700;margin-bottom:6px}
+.kv{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.18);font-size:13px;opacity:.9}
+.kv:last-child{border-bottom:0}
+.kv b{font-size:16px;font-weight:800;opacity:1;white-space:nowrap}
+.kv b.over{color:#FFD9CF}
+.hero-msg{margin:16px 0 0;font-size:13px;opacity:.9;line-height:1.45;border-top:1px solid rgba(255,255,255,.18);padding-top:12px}
+
+/* Accueil : repas */
+.mtiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mt{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;text-align:left;color:var(--ink);cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.mt .ic{width:36px;height:36px;border-radius:12px;background:var(--soft);color:var(--accent);display:grid;place-items:center}
+.mt .ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mt small{display:block;font-size:12px;color:var(--mut);font-weight:600;margin-top:12px}
+.mt b{display:block;font-size:17px;font-weight:800;margin-top:2px;letter-spacing:-.3px}
+
+/* Accueil : journal */
+.grp{margin-top:16px}
+.grp:first-child{margin-top:4px}
+.grp-h{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.it{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.it:last-child{border-bottom:0}
+.it .n{flex:1;min-width:0}
+.it .n b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it .k{font-weight:800;font-size:15px;white-space:nowrap}
+
+/* Ajouter */
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--line);padding:4px;border-radius:16px}
+.seg button{border:0;background:transparent;padding:10px 2px;border-radius:12px;font-size:12.5px;font-weight:700;color:var(--mut);cursor:pointer}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(15,23,42,.12)}
+.drop{display:block;position:relative;border:1.5px dashed var(--line2);border-radius:20px;padding:22px 16px;text-align:center;cursor:pointer;background:var(--input)}
+.drop .dic{width:52px;height:52px;border-radius:18px;background:var(--soft);color:var(--accent);display:grid;place-items:center;margin:0 auto 10px}
+.drop .dic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.drop b{display:block;font-size:15px}
+.drop small{display:block;color:var(--mut);font-size:12.5px;margin-top:4px}
+.photo-prev{width:100%;max-height:260px;object-fit:cover;border-radius:16px;margin-top:12px;display:block}
+.warn{background:var(--warnbg);color:var(--warnink);border-radius:14px;padding:12px 14px;font-size:13px;margin-top:12px;line-height:1.5}
+.flist{margin-top:12px;border:1px solid var(--line);border-radius:16px;overflow:hidden;max-height:300px;overflow-y:auto}
+.fr{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 15px;border:0;border-bottom:1px solid var(--line);background:var(--card);color:var(--ink);text-align:left;font-size:15px;cursor:pointer}
+.fr:last-child{border-bottom:0}
+.fr small{color:var(--mut);font-size:12.5px;white-space:nowrap}
+.fr:active{background:var(--soft)}
+.picked{background:var(--soft);border-radius:18px;padding:16px;margin-top:14px}
+.pk-h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.pk-h b{font-size:16px;font-weight:800;color:var(--ink)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{padding:8px 13px;border-radius:999px;border:1px solid var(--line2);background:var(--card);font-size:13px;font-weight:700;color:var(--ink);cursor:pointer}
+.chip.on{background:var(--accent);border-color:transparent;color:#fff}
+.pk-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+.pk-row label{margin-top:14px}
+.pk-tot{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid var(--line2)}
+.pk-tot span{color:var(--mut);font-size:13px;font-weight:600}
+.pk-tot b{font-size:20px;font-weight:800;letter-spacing:-.4px;color:var(--accent)}
+details.card>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:15px}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::after{content:'';width:9px;height:9px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);transition:transform .2s;margin-right:4px}
+details.card[open]>summary::after{transform:rotate(-135deg)}
+details.card[open]>summary{margin-bottom:14px}
+
+/* Suivi */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.tile b{display:block;font-size:22px;font-weight:800;letter-spacing:-.5px;color:var(--accent)}
+.tile span{font-size:12px;color:var(--mut);font-weight:600;line-height:1.35;display:block;margin-top:4px}
+.pesee{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+.pesee .btn{margin:0;width:auto;padding:0 18px}
+.chart{width:100%;height:auto;display:block;overflow:visible}
+.plan{fill:none;stroke:var(--mut);stroke-width:2;stroke-dasharray:5 5;stroke-linecap:round;opacity:.7}
+.real{fill:none;stroke:var(--accent);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.dot{fill:var(--accent);stroke:var(--card);stroke-width:2}
+.legend{display:flex;gap:16px;justify-content:center;font-size:12px;color:var(--mut);font-weight:600;margin-top:10px}
+.legend i{display:inline-block;width:18px;height:0;border-top:2px solid;vertical-align:middle;margin-right:6px}
+.legend .lp{border-color:var(--mut);border-top-style:dashed}
+.legend .la{border-color:var(--accent)}
+.wk{width:100%;border-collapse:collapse;font-size:14px}
+.wk th{color:var(--mut);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.06em;text-align:left;padding:8px 4px;border-bottom:1px solid var(--line)}
+.wk td{padding:11px 4px;border-bottom:1px solid var(--line)}
+.wk tr:last-child td{border-bottom:0}
+.ok{color:var(--accent);font-weight:800}
+.bad{color:var(--red);font-weight:800}
+
+/* Profil */
+.pcard{display:flex;align-items:center;gap:14px}
+.av{width:58px;height:58px;border-radius:19px;background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff;font-weight:800;font-size:20px;display:grid;place-items:center;flex:none}
+.pcard b{display:block;font-size:17px;font-weight:800}
+.pcard small{color:var(--mut);font-size:13px}
+.goals{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.goal{border:1.5px solid var(--line);border-radius:18px;padding:14px 12px;background:var(--input);color:var(--ink);text-align:left;cursor:pointer}
+.goal .gi{width:36px;height:36px;border-radius:12px;background:var(--soft);display:grid;place-items:center;color:var(--mut)}
+.goal .gi svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.goal b{display:block;margin-top:10px;font-size:14px;font-weight:800}
+.goal span{display:block;margin-top:3px;font-size:12px;color:var(--mut);line-height:1.35}
+.goal.on{border-color:var(--accent);background:var(--soft)}
+.goal.on .gi{background:var(--accent);color:#fff}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:22px;margin-bottom:14px;overflow:hidden}
+.sec>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:18px 20px;font-weight:700;font-size:16px}
+.sec>summary::-webkit-details-marker{display:none}
+.sec>summary::after{content:'';width:9px;height:9px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);transition:transform .2s;margin-right:4px}
+.sec[open]>summary::after{transform:rotate(-135deg)}
+.sec-b{padding:0 20px 20px}
+.sub{font-size:13px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.07em;margin:22px 0 2px}
+
+/* Connexion */
+.auth{position:fixed;inset:0;background:radial-gradient(circle at 50% 0%,var(--soft),var(--bg) 65%);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50;overflow:auto}
+.auth-card{width:100%;max-width:380px;margin:0;padding:24px}
+.auth-brand{display:flex;flex-direction:column;align-items:center;text-align:center;margin-bottom:6px}
+.auth-brand svg{width:66px;height:66px}
+.auth-brand b{font-size:24px;font-weight:800;margin-top:10px;letter-spacing:-.4px}
+
+/* Champs mot de passe : afficher / masquer */
+.pw{position:relative}
+.pw input{padding-right:52px}
+.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;border-radius:12px;background:transparent;color:var(--mut);cursor:pointer;display:grid;place-items:center}
+.eye:active{background:var(--soft);color:var(--accent)}
+.eye svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Navigation */
+nav{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:6px;background:var(--navbg);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:24px;box-shadow:0 14px 34px rgba(15,23,42,.16);z-index:40;max-width:612px;margin:0 auto}
+nav button{border:0;background:none;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 0 8px;border-radius:18px;cursor:pointer;font-size:11px;font-weight:700}
 nav button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-nav button.on{color:var(--accent);background:var(--accent-soft)}
+nav button.on{color:var(--accent);background:var(--soft)}
 nav button.on svg{stroke-width:2.4}
+
+/* Notification */
+#toast{position:fixed;left:50%;bottom:112px;transform:translate(-50%,16px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-size:14px;font-weight:600;transition:opacity .25s,transform .25s;z-index:60;max-width:88vw;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
 </style>
 </head>
 <body>
@@ -115,7 +232,7 @@ nav button.on svg{stroke-width:2.4}
       <label>Confirmer le mot de passe</label>
       <input id="aPass2" type="password" autocomplete="new-password">
       <label>Restaurer une sauvegarde (optionnel)</label>
-      <input id="aFile" type="file" accept=".json,application/json">
+      <input id="aFile" type="file" accept=".json,application/json" style="padding-top:12px">
       <button class="btn" id="btnCreate">Créer mon espace</button>
     </div>
 
@@ -133,220 +250,288 @@ nav button.on svg{stroke-width:2.4}
 </section>
 
 <div id="app" class="hide">
-<header class="top">
-  <div class="brand">
-    <svg viewBox="0 0 48 48"><rect width="48" height="48" rx="14" fill="rgba(255,255,255,.18)"/><circle cx="24" cy="27" r="13" fill="#fff"/><circle cx="24" cy="27" r="8.5" fill="#D7F3E9"/><path d="M24 17c0-5 4-8 9-7 0 5-3 8-9 7z" fill="#A7E07A"/></svg>
-    <div>
-      <h1>Nutriclic</h1>
-      <p>Calories, photo d'assiette et objectif de poids</p>
+  <div class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 48 48"><rect width="48" height="48" rx="14" fill="#0F8F6E"/><circle cx="24" cy="27" r="13" fill="#fff"/><circle cx="24" cy="27" r="8.5" fill="#D7F3E9"/><path d="M24 17c0-5 4-8 9-7 0 5-3 8-9 7z" fill="#A7E07A"/></svg>
+      <span>Nutriclic</span>
     </div>
+    <button class="av-btn" id="avTop" aria-label="Mon profil" onclick="show('profil')">NA</button>
   </div>
-</header>
 
-<main>
-  <!-- ACCUEIL -->
-  <section id="p-accueil">
-    <div class="ptitle">Aujourd'hui</div>
-    <div class="card">
-      <div class="hero">
-        <div class="ring-box">
-          <svg viewBox="0 0 120 120">
-            <circle class="rt" cx="60" cy="60" r="52"/>
-            <circle id="rp" class="rp" cx="60" cy="60" r="52" stroke-dasharray="326.73" stroke-dashoffset="326.73"/>
-          </svg>
-          <div class="ring-center"><b id="cons">0</b><span>kcal consommées</span></div>
+  <main>
+    <!-- ACCUEIL -->
+    <section id="p-accueil">
+      <div class="eyebrow">Mon journal</div>
+      <div class="ptitle">Accueil</div>
+
+      <div class="dnav">
+        <button class="ib" id="dayPrev" aria-label="Jour précédent">
+          <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+        </button>
+        <div class="dtxt">
+          <b id="dayTxt"></b>
+          <button class="link hide" id="dayToday">Revenir à aujourd'hui</button>
         </div>
-        <div class="hero-info">
-          <div class="kv"><span>Objectif</span><b id="goal">—</b></div>
-          <div class="kv"><span id="restLbl">Restantes</span><b id="rest">—</b></div>
+        <button class="ib" id="dayNext" aria-label="Jour suivant">
+          <svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+
+      <div class="card hero">
+        <div class="hero-row">
+          <div class="ring-box">
+            <svg viewBox="0 0 120 120">
+              <circle class="rt" cx="60" cy="60" r="52"/>
+              <circle id="rp" class="rp" cx="60" cy="60" r="52" stroke-dasharray="326.73" stroke-dashoffset="326.73"/>
+            </svg>
+            <div class="ring-center"><b id="cons">0</b><span>kcal consommées</span></div>
+          </div>
+          <div class="hero-kv">
+            <span class="badge" id="goalBadge">—</span>
+            <div class="kv"><span>Objectif</span><b id="goal">—</b></div>
+            <div class="kv"><span id="restLbl">Restant</span><b id="rest">—</b></div>
+          </div>
         </div>
+        <p class="hero-msg" id="todayMsg"></p>
       </div>
-      <div class="msg" id="todayMsg"></div>
-    </div>
 
-    <div class="card">
-      <div class="card-h">
-        <h2>Journal</h2>
-        <input type="date" id="day" class="date-input">
+      <div class="sh"><h2>Repas</h2></div>
+      <div class="mtiles" id="mealTiles"></div>
+
+      <div class="sh" style="margin-top:26px"><h2>Journal du jour</h2></div>
+      <div class="card" style="padding:6px 18px">
+        <div id="list"></div>
       </div>
-      <div id="list"></div>
-    </div>
-  </section>
+    </section>
 
-  <!-- AJOUTER -->
-  <section id="p-ajouter" class="hide">
-    <div class="ptitle">Ajouter un repas</div>
-    <p class="msg" style="margin:-6px 4px 14px">Pour le <b id="dayLabel" style="color:var(--ink)"></b></p>
+    <!-- AJOUTER -->
+    <section id="p-ajouter" class="hide">
+      <div class="eyebrow" id="addEyebrow"></div>
+      <div class="ptitle">Ajouter</div>
 
-    <div class="card">
-      <div class="card-h"><h2>Photo d'assiette</h2></div>
-      <input type="file" id="photo" accept="image/*" capture="environment">
-      <img id="prev" class="photo-prev hide" alt="Aperçu de l'assiette">
-      <button class="btn" id="analyze" disabled>Estimer les calories</button>
-      <div id="photoRes"></div>
-    </div>
+      <div class="seg" id="mealSeg" style="margin-bottom:14px"></div>
 
-    <div class="card">
-      <div class="card-h"><h2>Aliment de la liste</h2></div>
-      <label style="margin-top:0">Aliment</label>
-      <select id="foodSel"></select>
-      <div class="row">
-        <div><label style="margin-top:0">Quantité (g)</label><input id="grams" type="number" value="100" min="0"></div>
-        <div><label style="margin-top:0">Repas</label><select id="meal"></select></div>
+      <div class="card">
+        <div class="sh"><h2>Photo de l'assiette</h2></div>
+        <label class="drop" for="photo">
+          <input type="file" id="photo" accept="image/*" capture="environment" class="sr">
+          <div class="dic"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></div>
+          <b>Prendre ou choisir une photo</b>
+          <small>L'estimation prend quelques secondes</small>
+          <img id="prev" class="photo-prev hide" alt="Aperçu de l'assiette">
+        </label>
+        <button class="btn" id="analyze" disabled>Estimer les calories</button>
+        <div id="photoRes"></div>
       </div>
-      <button class="btn" id="addFood">Ajouter</button>
-    </div>
 
-    <div class="card">
-      <div class="card-h"><h2>Saisie libre</h2></div>
-      <div class="row">
-        <div><label style="margin-top:0">Nom</label><input id="fname" placeholder="Ex. Sandwich"></div>
-        <div><label style="margin-top:0">kcal</label><input id="fkcal" type="number" placeholder="350"></div>
+      <div class="card">
+        <div class="sh"><h2>Rechercher un aliment</h2></div>
+        <input id="search" type="search" placeholder="Poulet, riz, pomme…" autocomplete="off">
+
+        <div class="picked hide" id="picked">
+          <div class="pk-h">
+            <b id="pickName"></b>
+            <button class="link" id="pickClose">Changer</button>
+          </div>
+          <div class="chips" id="chips"></div>
+          <div class="pk-row">
+            <div><label>Quantité (g)</label><input id="grams" type="number" inputmode="numeric" value="100" min="0"></div>
+            <div></div>
+          </div>
+          <div class="pk-tot"><span>Calories estimées</span><b id="pickKcal">0 kcal</b></div>
+          <button class="btn" id="addPick">Ajouter au repas</button>
+        </div>
+
+        <div class="flist" id="foodList"></div>
       </div>
-      <button class="btn sec" id="addFree">Ajouter</button>
-    </div>
-  </section>
 
-  <!-- SUIVI -->
-  <section id="p-suivi" class="hide">
-    <div class="ptitle">Suivi</div>
-    <div class="card">
-      <div class="card-h"><h2>Résultats</h2></div>
+      <details class="card">
+        <summary>Saisie libre</summary>
+        <div class="row">
+          <div><label style="margin-top:0">Nom</label><input id="fname" placeholder="Ex. Sandwich"></div>
+          <div><label style="margin-top:0">Calories</label><input id="fkcal" type="number" inputmode="numeric" placeholder="350"></div>
+        </div>
+        <button class="btn ghost" id="addFree">Ajouter</button>
+      </details>
+    </section>
+
+    <!-- SUIVI -->
+    <section id="p-suivi" class="hide">
+      <div class="eyebrow">Progression</div>
+      <div class="ptitle">Suivi</div>
+
       <div class="tiles">
-        <div class="tile"><b id="rLose">—</b><span id="rLoseLbl">kcal à perdre</span></div>
-        <div class="tile"><b id="rDaily">—</b><span>objectif kcal / jour</span></div>
-        <div class="tile"><b id="rCons">—</b><span>consommées (jour choisi)</span></div>
-        <div class="tile"><b id="rDur">—</b><span>durée totale</span></div>
+        <div class="tile"><b id="tLose">—</b><span id="tLoseLbl">kcal à perdre</span></div>
+        <div class="tile"><b id="tDaily">—</b><span>objectif kcal par jour</span></div>
+        <div class="tile"><b id="tCons">—</b><span>consommées ce jour</span></div>
+        <div class="tile"><b id="tDur">—</b><span>durée estimée</span></div>
       </div>
-      <div class="msg" id="rInfo"></div>
-    </div>
 
-    <div class="card">
-      <div class="card-h"><h2>Suivi hebdomadaire</h2></div>
-      <label style="margin-top:0">Pesée d'aujourd'hui (kg)</label>
-      <input id="wkw" type="number" step="0.1" inputmode="decimal">
-      <button class="btn" id="addW">Enregistrer la pesée</button>
-      <table class="wk" style="margin-top:16px">
-        <thead><tr><th>Sem.</th><th>Prévu</th><th>Réel</th><th>Écart</th></tr></thead>
-        <tbody id="wkTable"></tbody>
-      </table>
-    </div>
-  </section>
-
-  <!-- PROFIL -->
-  <section id="p-profil" class="hide">
-    <div class="ptitle">Mon profil</div>
-
-    <div class="card">
-      <div class="card-h"><h2>Objectif</h2></div>
-      <div class="goals">
-        <button class="goal" data-goal="perte" type="button">
-          <svg viewBox="0 0 24 24"><path d="M3 7l6 6 4-4 8 8"/><path d="M14 17h7v-7"/></svg>
-          <b>Perdre du poids</b><span>Déficit de 500 kcal par jour</span>
-        </button>
-        <button class="goal" data-goal="gain" type="button">
-          <svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
-          <b>Prendre de la masse</b><span>Surplus de 300 kcal par jour</span>
-        </button>
+      <div class="card">
+        <div class="sh"><h2>Évolution du poids</h2></div>
+        <div id="chart"></div>
+        <div class="msg" id="rInfo"></div>
       </div>
-    </div>
 
-    <div class="card">
-      <div class="card-h"><h2>Identité</h2></div>
-      <div class="row">
-        <div><label style="margin-top:0">Prénom</label><input id="prenom"></div>
-        <div><label style="margin-top:0">Nom</label><input id="nom"></div>
-      </div>
-      <div class="row">
-        <div><label>Date de naissance</label><input id="naissance" type="date" min="1920-01-01"></div>
-        <div><label>Sexe</label>
-          <select id="sexe"><option value="f">Femme</option><option value="h">Homme</option></select>
+      <div class="card">
+        <div class="sh"><h2>Nouvelle pesée</h2></div>
+        <div class="pesee">
+          <input id="wkw" type="number" step="0.1" inputmode="decimal" placeholder="Poids en kg">
+          <button class="btn" id="addW">Enregistrer</button>
         </div>
       </div>
-      <div class="row">
-        <div><label>Taille (cm)</label><input id="taille" type="number" inputmode="numeric"></div>
-        <div><label>Poids actuel (kg)</label><input id="poids" type="number" step="0.1" inputmode="decimal"></div>
+
+      <div class="card">
+        <div class="sh"><h2>Semaine par semaine</h2></div>
+        <table class="wk">
+          <thead><tr><th>Sem.</th><th>Prévu</th><th>Réel</th><th>Écart</th></tr></thead>
+          <tbody id="wkTable"></tbody>
+        </table>
       </div>
-      <div class="row">
-        <div><label id="viseeLbl">Poids visé (kg)</label><input id="visee" type="number" step="0.1" inputmode="decimal"></div>
-        <div><label>Activité</label>
-          <select id="activite">
-            <option value="1.2">Sédentaire</option>
-            <option value="1.375">Peu actif</option>
-            <option value="1.55" selected>Actif</option>
-            <option value="1.725">Très actif</option>
+    </section>
+
+    <!-- PROFIL -->
+    <section id="p-profil" class="hide">
+      <div class="eyebrow">Mon compte</div>
+      <div class="ptitle">Profil</div>
+
+      <div class="card pcard">
+        <div class="av" id="av">NA</div>
+        <div>
+          <b id="profName">Mon profil</b>
+          <small id="profMeta">Renseigne tes informations pour commencer</small>
+        </div>
+      </div>
+
+      <details class="sec" open>
+        <summary>Objectif</summary>
+        <div class="sec-b">
+          <div class="goals">
+            <button class="goal" data-goal="perte" type="button">
+              <div class="gi"><svg viewBox="0 0 24 24"><path d="M3 7l6 6 4-4 8 8"/><path d="M14 17h7v-7"/></svg></div>
+              <b>Perdre du poids</b><span>Déficit de 500 kcal par jour</span>
+            </button>
+            <button class="goal" data-goal="gain" type="button">
+              <div class="gi"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></div>
+              <b>Prendre de la masse</b><span>Surplus de 300 kcal par jour</span>
+            </button>
+          </div>
+        </div>
+      </details>
+
+      <details class="sec" open>
+        <summary>Mes mesures</summary>
+        <div class="sec-b">
+          <div class="row">
+            <div><label style="margin-top:0">Prénom</label><input id="prenom"></div>
+            <div><label style="margin-top:0">Nom</label><input id="nom"></div>
+          </div>
+          <div class="row">
+            <div><label>Date de naissance</label><input id="naissance" type="date" min="1920-01-01"></div>
+            <div><label>Sexe</label>
+              <select id="sexe"><option value="f">Femme</option><option value="h">Homme</option></select>
+            </div>
+          </div>
+          <div class="row">
+            <div><label>Taille (cm)</label><input id="taille" type="number" inputmode="numeric"></div>
+            <div><label>Poids actuel (kg)</label><input id="poids" type="number" step="0.1" inputmode="decimal"></div>
+          </div>
+          <div class="row">
+            <div><label id="viseeLbl">Poids visé (kg)</label><input id="visee" type="number" step="0.1" inputmode="decimal"></div>
+            <div><label>Activité</label>
+              <select id="activite">
+                <option value="1.2">Sédentaire</option>
+                <option value="1.375">Peu actif</option>
+                <option value="1.55" selected>Actif</option>
+                <option value="1.725">Très actif</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn" id="saveProfile">Enregistrer</button>
+        </div>
+      </details>
+
+      <details class="sec">
+        <summary>Analyse photo</summary>
+        <div class="sec-b">
+          <label style="margin-top:0">Adresse du service d'analyse</label>
+          <input id="svcurl" type="url" placeholder="https://nutriclic-photo.ton-compte.workers.dev">
+          <label>Ou clé API Anthropic (ce téléphone seulement)</label>
+          <input id="apikey" type="password" placeholder="sk-ant-…">
+          <button class="btn ghost" id="saveKey">Enregistrer</button>
+          <div class="msg">Sur un téléphone sans Claude, l'adresse du service suffit : la clé reste sur le serveur.</div>
+        </div>
+      </details>
+
+      <details class="sec">
+        <summary>Apparence</summary>
+        <div class="sec-b">
+          <select id="theme">
+            <option value="auto">Automatique (suit le téléphone)</option>
+            <option value="light">Clair</option>
+            <option value="dark">Sombre</option>
           </select>
         </div>
-      </div>
-      <button class="btn" id="saveProfile">Enregistrer le profil</button>
-    </div>
+      </details>
 
-    <div class="card">
-      <div class="card-h"><h2>Apparence</h2></div>
-      <select id="theme">
-        <option value="auto">Automatique (suit le téléphone)</option>
-        <option value="light">Clair</option>
-        <option value="dark">Sombre</option>
-      </select>
-    </div>
+      <details class="sec">
+        <summary>Compte et sauvegarde</summary>
+        <div class="sec-b">
+          <p class="msg" style="margin-top:0">Connecté en tant que <b id="who" style="color:var(--ink)"></b>.</p>
 
-    <div class="card">
-      <div class="card-h"><h2>Photo d'assiette</h2></div>
-      <label style="margin-top:0">Adresse du service d'analyse</label>
-      <input id="svcurl" type="url" placeholder="https://nutriclic-photo.ton-compte.workers.dev">
-      <label>Ou clé API Anthropic (ce téléphone seulement)</label>
-      <input id="apikey" type="password" placeholder="sk-ant-…">
-      <button class="btn sec" id="saveKey">Enregistrer</button>
-      <div class="msg">Sur un téléphone sans Claude, l'adresse du service suffit : la clé reste sur le serveur.</div>
-    </div>
+          <div class="sub">Sauvegarder</div>
+          <label style="margin-top:10px">Mot de passe du compte</label>
+          <input id="bkPass" type="password" autocomplete="current-password">
+          <button class="btn ghost" id="btnExport">Créer la sauvegarde chiffrée</button>
+          <div class="msg" id="expMsg"></div>
 
-    <div class="card">
-      <div class="card-h"><h2>Compte et sauvegarde</h2></div>
-      <p class="msg" style="margin-top:0">Connecté en tant que <b id="who" style="color:var(--ink)"></b>.</p>
+          <div class="sub">Restaurer</div>
+          <label style="margin-top:10px">Fichier de sauvegarde</label>
+          <input id="rsFile" type="file" accept=".json,application/json" style="padding-top:12px">
+          <label>Mot de passe du compte</label>
+          <input id="rsPass" type="password" autocomplete="current-password">
+          <button class="btn ghost" id="btnRestore">Restaurer (remplace les données)</button>
+          <div class="msg" id="rsMsg"></div>
 
-      <h3>Créer une sauvegarde</h3>
-      <label style="margin-top:0">Mot de passe du compte</label>
-      <input id="bkPass" type="password" autocomplete="current-password">
-      <button class="btn sec" id="btnExport">Créer la sauvegarde chiffrée</button>
-      <div class="msg" id="expMsg"></div>
+          <button class="btn danger" id="btnLogout" style="margin-top:22px">Se déconnecter</button>
+          <div class="msg">Une sauvegarde ne s'ouvre qu'avec ton mot de passe : si tu l'oublies, elle est perdue.</div>
+        </div>
+      </details>
+    </section>
+  </main>
 
-      <h3>Restaurer une sauvegarde</h3>
-      <label style="margin-top:0">Fichier de sauvegarde</label>
-      <input id="rsFile" type="file" accept=".json,application/json">
-      <label>Mot de passe du compte</label>
-      <input id="rsPass" type="password" autocomplete="current-password">
-      <button class="btn sec" id="btnRestore">Restaurer (remplace les données)</button>
-      <div class="msg" id="rsMsg"></div>
-
-      <button class="btn danger" id="btnLogout">Se déconnecter</button>
-      <div class="msg">Une sauvegarde ne s'ouvre qu'avec ton mot de passe : si tu l'oublies, elle est perdue.</div>
-    </div>
-  </section>
-</main>
-
-<nav>
-  <button data-go="accueil" class="on">
-    <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
-    Accueil
-  </button>
-  <button data-go="ajouter">
-    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
-    Ajouter
-  </button>
-  <button data-go="suivi">
-    <svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
-    Suivi
-  </button>
-  <button data-go="profil">
-    <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
-    Profil
-  </button>
-</nav>
+  <nav>
+    <button data-go="accueil" class="on">
+      <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+      Accueil
+    </button>
+    <button data-go="ajouter">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+      Ajouter
+    </button>
+    <button data-go="suivi">
+      <svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
+      Suivi
+    </button>
+    <button data-go="profil">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+      Profil
+    </button>
+  </nav>
 </div>
+
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 const $ = id => document.getElementById(id);
 const MEALS = ['Petit-déj', 'Déjeuner', 'Dîner', 'Collation'];
+const MI = {
+  'Petit-déj': '<svg viewBox="0 0 24 24"><path d="M17 18a5 5 0 0 0-10 0"/><path d="M12 9V4M5 11l1.5 1.5M19 11l-1.5 1.5M2 18h20"/></svg>',
+  'Déjeuner': '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  'Dîner': '<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
+  'Collation': '<svg viewBox="0 0 24 24"><path d="M12 7c-2-2-6-2-7 2-1 3 1 9 3 10 1.2.6 2.2-.3 4-.3s2.8.9 4 .3c2-1 4-7 3-10-1-4-5-4-7-2z"/><path d="M12 7V4"/></svg>'
+};
+const ICON_X = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 // kcal pour 100 g : valeurs indicatives, à vérifier (ex. Ciqual)
 const FOODS = [
   ['Pain blanc', 265], ['Riz cuit', 130], ['Pâtes cuites', 158], ['Pommes de terre cuites', 87],
@@ -360,9 +545,7 @@ const PROMPT = `Tu es nutritionniste. Analyse cette photo d'assiette : identifie
 const ITER = 200000;
 const RING = 2 * Math.PI * 52;
 const enc = new TextEncoder(), dec = new TextDecoder();
-let goalSel = 'perte';
 
-// ---------- Stockage local ----------
 let db = {};
 try { db = JSON.parse(localStorage.getItem('kalia') || '{}'); } catch (e) { db = {}; }
 function save() { try { localStorage.setItem('kalia', JSON.stringify(db)); } catch (e) {} }
@@ -371,8 +554,16 @@ function getAccount() { try { return JSON.parse(localStorage.getItem('kalia-acco
 const today = () => new Date().toLocaleDateString('en-CA');
 const fmt = n => isFinite(n) ? Math.round(n).toLocaleString('fr-FR') : '—';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const mealOpts = () => MEALS.map(m => `<option>${m}</option>`).join('');
-const fmtDay = d => new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const fmtDay = d => cap(new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }));
+const initials = p => ((p.prenom || '').charAt(0) + (p.nom || '').charAt(0)).toUpperCase() || 'NA';
+let toastT;
+function toast(t) {
+  $('toast').textContent = t;
+  $('toast').classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => $('toast').classList.remove('show'), 2600);
+}
 
 // ---------- Chiffrement (Web Crypto, PBKDF2 + AES-GCM) ----------
 const rnd = n => crypto.getRandomValues(new Uint8Array(n));
@@ -506,6 +697,7 @@ $('btnRestore').onclick = async () => {
     applyTheme();
     refresh();
     $('rsMsg').textContent = 'Sauvegarde restaurée.';
+    toast('Données restaurées');
   } catch (e) {
     $('rsMsg').textContent = 'Sauvegarde illisible, ou mot de passe différent.';
   }
@@ -516,10 +708,10 @@ function applyTheme() {
   const t = db.theme || 'auto';
   const dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  document.querySelector('meta[name="theme-color"]').content = dark ? '#15896A' : '#0B6E55';
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#128A69' : '#0B6E55';
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
-$('theme').onchange = () => { db.theme = $('theme').value; save(); applyTheme(); };
+$('theme').onchange = () => { db.theme = $('theme').value; save(); applyTheme(); toast('Thème mis à jour'); };
 
 // ---------- Calculs ----------
 function ageOf(p) {
@@ -541,7 +733,7 @@ function calc(p) {
   const total = kg * 7700; // ~7 700 kcal par kg (estimation simplifiée)
   let daily = tdee;
   if (total > 0) {
-    if (gain) daily = tdee + 300;                                   // surplus de 300 kcal/j
+    if (gain) daily = tdee + 300;                                    // surplus de 300 kcal/j
     else daily = Math.max(p.sexe === 'h' ? 1500 : 1200, tdee - 500); // déficit de 500 kcal/j, avec plancher
   }
   const diff = total > 0 ? (gain ? daily - tdee : tdee - daily) : 0;
@@ -549,20 +741,42 @@ function calc(p) {
   return { age, bmr, tdee, gain, kg, total, daily, diff, days, weeks: isFinite(days) ? Math.ceil(days / 7) : 0, weekly: diff * 7 / 7700 };
 }
 
-// ---------- Accueil ----------
+// ---------- État de l'interface ----------
+let curDay = today();
+let mealSel = defaultMeal();
+let goalSel = 'perte';
+let pick = null;
+let photo = null;
+
+function defaultMeal() {
+  const h = new Date().getHours();
+  return h < 10 ? 'Petit-déj' : h < 15 ? 'Déjeuner' : h < 22 ? 'Dîner' : 'Collation';
+}
 function dayEntries(d) { return (db.log && db.log[d]) || []; }
+function dayTotal(d) { return dayEntries(d).reduce((s, e) => s + e.kcal, 0); }
 
 function addEntry(name, kcal, meal) {
-  const d = $('day').value;
   db.log = db.log || {};
-  db.log[d] = dayEntries(d).concat({ id: Date.now(), name, kcal: Math.round(kcal) || 0, meal });
+  db.log[curDay] = dayEntries(curDay).concat({ id: Date.now(), name, kcal: Math.round(kcal) || 0, meal });
   save(); refresh();
+  toast(`Ajouté à ${meal.toLowerCase()} · ${fmt(kcal)} kcal`);
+}
+
+// ---------- Accueil ----------
+function shiftDay(n) {
+  const d = new Date(curDay + 'T12:00');
+  d.setDate(d.getDate() + n);
+  curDay = d.toLocaleDateString('en-CA');
+  refresh();
 }
 
 function renderAccueil() {
-  const d = $('day').value;
-  const list = dayEntries(d);
-  const tot = list.reduce((s, e) => s + e.kcal, 0);
+  const isToday = curDay === today();
+  $('dayTxt').textContent = isToday ? "Aujourd'hui · " + fmtDay(curDay).toLowerCase() : fmtDay(curDay);
+  $('dayToday').classList.toggle('hide', isToday);
+
+  const list = dayEntries(curDay);
+  const tot = dayTotal(curDay);
   $('cons').textContent = fmt(tot);
   if (db.profile) {
     const r = calc(db.profile);
@@ -571,57 +785,137 @@ function renderAccueil() {
     $('rp').classList.toggle('over', ratio > 1 && !r.gain);
     $('goal').textContent = fmt(r.daily) + ' kcal';
     const rest = r.daily - tot;
-    $('restLbl').textContent = r.gain ? 'À manger encore' : 'Restantes';
+    $('restLbl').textContent = r.gain ? 'À manger encore' : 'Restant';
     $('rest').textContent = rest >= 0 ? fmt(rest) : '+' + fmt(-rest);
     $('rest').className = rest < 0 && !r.gain ? 'over' : '';
+    $('goalBadge').textContent = r.total === 0 ? 'Maintien' : r.gain ? 'Prise de masse' : 'Perte de poids';
     $('todayMsg').textContent = r.total === 0
-      ? 'Maintien : ton apport suit ta dépense énergétique.'
-      : (r.gain ? 'Prise de masse' : 'Perte de poids') + ' · surplus ou déficit appliqué chaque jour.';
+      ? 'Ton apport suit ta dépense énergétique.'
+      : `Objectif : ${r.gain ? '+' : '−'}${fmt(r.diff)} kcal par jour par rapport à ta dépense.`;
   } else {
     $('rp').style.strokeDashoffset = RING;
     $('goal').textContent = '—';
-    $('restLbl').textContent = 'Restantes';
+    $('restLbl').textContent = 'Restant';
     $('rest').textContent = '—';
     $('rest').className = '';
-    $('todayMsg').textContent = 'Renseigne ton profil pour calculer ton objectif.';
+    $('goalBadge').textContent = 'Profil à compléter';
+    $('todayMsg').textContent = 'Renseigne ton profil pour calculer ton objectif quotidien.';
   }
+
+  $('mealTiles').innerHTML = MEALS.map(m => {
+    const t = list.filter(e => e.meal === m).reduce((s, e) => s + e.kcal, 0);
+    return `<button class="mt" data-meal="${m}">
+      <span class="ic">${MI[m]}</span>
+      <small>${m}</small>
+      <b>${fmt(t)} kcal</b>
+    </button>`;
+  }).join('');
+
   $('list').innerHTML = list.length
     ? MEALS.map(m => {
         const items = list.filter(e => e.meal === m);
-        return items.length ? `<h3>${m}</h3>` + items.map(e => `
-          <div class="food">
-            <span>${esc(e.name)}</span>
-            <span class="kc">${fmt(e.kcal)} kcal <button class="btn del" data-id="${e.id}" aria-label="Supprimer">✕</button></span>
-          </div>`).join('') : '';
+        if (!items.length) return '';
+        const t = items.reduce((s, e) => s + e.kcal, 0);
+        return `<div class="grp">
+          <div class="grp-h"><span>${m}</span><span>${fmt(t)} kcal</span></div>
+          ${items.map(e => `
+            <div class="it">
+              <div class="n"><b>${esc(e.name)}</b></div>
+              <div class="k">${fmt(e.kcal)} kcal</div>
+              <button class="x" data-id="${e.id}" aria-label="Supprimer">${ICON_X}</button>
+            </div>`).join('')}
+        </div>`;
       }).join('')
-    : '<p class="msg">Aucun aliment ajouté pour ce jour.</p>';
+    : `<div class="empty">
+         ${MI['Dîner'].replace('<svg', '<svg style="display:none"')}
+         Aucun aliment ce jour.<br>Ajoute ton premier repas avec le bouton Ajouter.
+       </div>`;
 }
 
 $('list').onclick = e => {
-  const id = e.target.dataset.id;
-  if (!id) return;
-  const d = $('day').value;
-  db.log[d] = dayEntries(d).filter(x => String(x.id) !== id);
+  const btn = e.target.closest('button[data-id]');
+  if (!btn) return;
+  db.log[curDay] = dayEntries(curDay).filter(x => String(x.id) !== btn.dataset.id);
   save(); refresh();
+  toast('Aliment supprimé');
 };
 
-// ---------- Ajouter : aliments ----------
-$('addFood').onclick = () => {
-  const f = FOODS[+$('foodSel').value];
+$('mealTiles').onclick = e => {
+  const btn = e.target.closest('button[data-meal]');
+  if (!btn) return;
+  mealSel = btn.dataset.meal;
+  show('ajouter');
+};
+
+$('dayPrev').onclick = () => shiftDay(-1);
+$('dayNext').onclick = () => shiftDay(1);
+$('dayToday').onclick = () => { curDay = today(); refresh(); };
+
+// ---------- Ajouter ----------
+function renderMealSeg() {
+  $('mealSeg').innerHTML = MEALS.map(m => `<button data-m="${m}" class="${m === mealSel ? 'on' : ''}">${m}</button>`).join('');
+}
+$('mealSeg').onclick = e => {
+  const btn = e.target.closest('button[data-m]');
+  if (!btn) return;
+  mealSel = btn.dataset.m;
+  renderMealSeg();
+};
+
+function renderFoods() {
+  const q = $('search').value.trim().toLowerCase();
+  const list = FOODS.map((f, i) => ({ f, i })).filter(x => !q || x.f[0].toLowerCase().includes(q));
+  $('foodList').innerHTML = list.length
+    ? list.map(x => `<button class="fr" data-i="${x.i}"><span>${x.f[0]}</span><small>${x.f[1]} kcal / 100 g</small></button>`).join('')
+    : '<div class="empty" style="padding:18px">Aucun aliment trouvé. Utilise la saisie libre ci-dessous.</div>';
+}
+
+function renderPicked() {
+  if (pick === null) { $('picked').classList.add('hide'); return; }
+  $('picked').classList.remove('hide');
+  $('pickName').textContent = FOODS[pick][0];
+  const presets = [50, 100, 150, 200];
   const g = +$('grams').value || 0;
-  addEntry(`${f[0]} · ${g} g`, f[1] * g / 100, $('meal').value);
+  $('chips').innerHTML = presets.map(p => `<button class="chip ${p === g ? 'on' : ''}" data-g="${p}">${p} g</button>`).join('');
+  $('pickKcal').textContent = fmt(FOODS[pick][1] * g / 100) + ' kcal';
+}
+
+$('search').oninput = renderFoods;
+$('foodList').onclick = e => {
+  const btn = e.target.closest('button[data-i]');
+  if (!btn) return;
+  pick = +btn.dataset.i;
+  $('grams').value = 100;
+  renderPicked();
+  $('picked').scrollIntoView({ behavior: 'smooth', block: 'center' });
+};
+$('chips').onclick = e => {
+  const btn = e.target.closest('button[data-g]');
+  if (!btn) return;
+  $('grams').value = btn.dataset.g;
+  renderPicked();
+};
+$('grams').oninput = renderPicked;
+$('pickClose').onclick = () => { pick = null; renderPicked(); };
+$('addPick').onclick = () => {
+  if (pick === null) return;
+  const f = FOODS[pick];
+  const g = +$('grams').value || 0;
+  if (!g) { toast('Indique une quantité'); return; }
+  addEntry(`${f[0]} · ${g} g`, f[1] * g / 100, mealSel);
+  pick = null;
+  $('search').value = '';
+  renderFoods(); renderPicked();
 };
 
 $('addFree').onclick = () => {
   const kcal = +$('fkcal').value;
-  if (!kcal) { alert('Indique les kcal.'); return; }
-  addEntry($('fname').value.trim() || 'Aliment', kcal, $('meal').value);
+  if (!kcal) { toast('Indique les calories'); return; }
+  addEntry($('fname').value.trim() || 'Aliment', kcal, mealSel);
   $('fname').value = ''; $('fkcal').value = '';
 };
 
-// ---------- Ajouter : photo ----------
-let photo = null;
-
+// Photo
 $('photo').onchange = async e => {
   const f = e.target.files[0];
   if (!f) return;
@@ -642,14 +936,15 @@ $('photo').onchange = async e => {
 function photoFallback(msg) {
   $('photoRes').innerHTML = `
     <div class="warn">${esc(msg)}</div>
-    <label>Calories de l'assiette (kcal)</label>
-    <input id="pk" type="number" placeholder="ex. 650">
-    <label>Repas</label><select id="pMeal">${mealOpts()}</select>
-    <button class="btn sec" id="pAdd">Ajouter au journal</button>`;
+    <div class="row">
+      <div><label>Calories (kcal)</label><input id="pk" type="number" placeholder="650"></div>
+      <div></div>
+    </div>
+    <button class="btn ghost" id="pAdd">Ajouter au repas</button>`;
   $('pAdd').onclick = () => {
     const k = +$('pk').value;
-    if (!k) { alert('Indique les kcal.'); return; }
-    addEntry('Assiette (photo)', k, $('pMeal').value);
+    if (!k) { toast('Indique les calories'); return; }
+    addEntry('Assiette (photo)', k, mealSel);
     $('photoRes').innerHTML = '';
   };
 }
@@ -657,20 +952,25 @@ function photoFallback(msg) {
 function showPhoto(d) {
   const items = d.aliments || [];
   const total = Math.round(+d.kcal_total || items.reduce((s, a) => s + (+a.kcal || 0), 0));
-  $('photoRes').innerHTML = items.map(a => `
-      <div class="food">
-        <span>${esc(a.nom)}<small>${esc(a.grammes ?? '?')} g · P ${esc(a.proteines ?? 0)} g · G ${esc(a.glucides ?? 0)} g · L ${esc(a.lipides ?? 0)} g</small></span>
-        <span class="kc">${fmt(a.kcal)} kcal</span>
-      </div>`).join('') + `
+  $('photoRes').innerHTML = `
+    <div style="margin-top:14px">
+      ${items.map(a => `
+        <div class="it">
+          <div class="n"><b>${esc(a.nom)}</b><small style="color:var(--mut);font-size:12px">${esc(a.grammes ?? '?')} g · P ${esc(a.proteines ?? 0)} g · G ${esc(a.glucides ?? 0)} g · L ${esc(a.lipides ?? 0)} g</small></div>
+          <div class="k">${fmt(a.kcal)} kcal</div>
+        </div>`).join('')}
+    </div>
     <p class="msg">Confiance : ${esc(d.confiance || 'moyenne')}. Estimation indicative.</p>
-    <label>Total estimé (modifiable, kcal)</label>
-    <input id="pk" type="number" value="${total}">
-    <label>Repas</label><select id="pMeal">${mealOpts()}</select>
-    <button class="btn" id="pAdd">Ajouter au journal</button>`;
+    <div class="row" style="margin-top:4px">
+      <div><label>Total (kcal)</label><input id="pk" type="number" value="${total}"></div>
+      <div></div>
+    </div>
+    <button class="btn" id="pAdd">Ajouter au repas</button>`;
   $('pAdd').onclick = () => {
     const names = items.map(a => a.nom).join(', ') || 'Assiette';
-    addEntry('Photo : ' + names, +$('pk').value || 0, $('pMeal').value);
+    addEntry('Photo : ' + names, +$('pk').value || 0, mealSel);
     $('photoRes').innerHTML = '';
+    photo = null; $('prev').classList.add('hide'); $('analyze').disabled = true;
   };
 }
 
@@ -680,7 +980,7 @@ $('analyze').onclick = async () => {
     return;
   }
   $('analyze').disabled = true;
-  $('photoRes').innerHTML = '<p class="msg">Analyse de l\'assiette…</p>';
+  $('photoRes').innerHTML = '<p class="msg" style="text-align:center;margin-top:14px">Analyse de l\'assiette en cours…</p>';
   try {
     const r = await fetch(db.serviceUrl || 'https://api.anthropic.com/v1/messages', {
       method: 'POST',
@@ -707,7 +1007,7 @@ $('analyze').onclick = async () => {
   } catch (err) {
     photoFallback('Analyse impossible (' + err.message + '). Vérifie le service et la connexion.');
   } finally {
-    $('analyze').disabled = false;
+    $('analyze').disabled = !photo;
   }
 };
 
@@ -724,6 +1024,24 @@ document.querySelectorAll('.goal').forEach(b => b.onclick = () => setGoal(b.data
 function fillProfile(p) {
   PROFILE_KEYS.forEach(k => { if (p[k] !== undefined) $(k).value = p[k]; });
   setGoal(p.objectif || 'perte');
+  renderProfil();
+}
+
+function renderProfil() {
+  const p = db.profile;
+  if (!p) {
+    $('av').textContent = 'NA';
+    $('profName').textContent = 'Mon profil';
+    $('profMeta').textContent = 'Renseigne tes informations pour commencer';
+    $('avTop').textContent = 'NA';
+    return;
+  }
+  const name = `${p.prenom || ''} ${p.nom || ''}`.trim() || 'Mon profil';
+  const obj = p.objectif === 'gain' ? 'Prise de masse' : 'Perte de poids';
+  $('av').textContent = initials(p);
+  $('avTop').textContent = initials(p);
+  $('profName').textContent = name;
+  $('profMeta').textContent = `${ageOf(p)} ans · ${p.poids} kg → ${p.visee} kg · ${obj}`;
 }
 
 $('saveProfile').onclick = () => {
@@ -734,73 +1052,102 @@ $('saveProfile').onclick = () => {
     visee: +$('visee').value, activite: +$('activite').value,
     objectif: goalSel
   };
-  if (!p.naissance || !p.taille || !p.poids || !p.visee) {
-    alert('Date de naissance, taille, poids actuel et poids visé sont nécessaires.');
-    return;
-  }
-  if (p.naissance > today()) { alert('La date de naissance ne peut pas être dans le futur.'); return; }
-  if (p.objectif === 'perte' && p.visee >= p.poids) { alert('Pour perdre du poids, le poids visé doit être inférieur au poids actuel.'); return; }
-  if (p.objectif === 'gain' && p.visee <= p.poids) { alert('Pour prendre de la masse, le poids visé doit être supérieur au poids actuel.'); return; }
+  if (!p.naissance || !p.taille || !p.poids || !p.visee) { toast('Complète les mesures indispensables'); return; }
+  if (p.naissance > today()) { toast('La date de naissance est dans le futur'); return; }
+  if (p.objectif === 'perte' && p.visee >= p.poids) { toast('Pour perdre, le poids visé doit être plus bas'); return; }
+  if (p.objectif === 'gain' && p.visee <= p.poids) { toast('Pour prendre de la masse, le poids visé doit être plus haut'); return; }
   p.age = ageOf(p);
   db.profile = p;
   db.start = db.start || today();
-  save(); refresh(); show('suivi');
+  save(); refresh();
+  toast('Profil enregistré');
+  show('suivi');
 };
 
 $('saveKey').onclick = () => {
   db.serviceUrl = $('svcurl').value.trim();
   db.apiKey = $('apikey').value.trim();
   save();
-  alert('Réglages photo enregistrés sur cet appareil.');
+  toast('Réglages photo enregistrés');
 };
 
 // ---------- Suivi ----------
+function drawChart(planned, actual) {
+  if (planned.length < 2) {
+    $('chart').innerHTML = `<div class="empty">Le graphique apparaîtra dès que ton objectif est défini.</div>`;
+    return;
+  }
+  const W = 320, H = 170, P = 16;
+  const vals = [...planned, ...actual.filter(v => v !== null)];
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  const pad = (hi - lo || 1) * 0.18; lo -= pad; hi += pad;
+  const x = i => P + i * (W - 2 * P) / (planned.length - 1);
+  const y = v => H - P - (v - lo) / (hi - lo) * (H - 2 * P);
+  const plan = planned.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const real = actual.map((v, i) => v === null ? null : `${x(i).toFixed(1)},${y(v).toFixed(1)}`).filter(Boolean).join(' ');
+  const dots = actual.map((v, i) => v === null ? '' : `<circle class="dot" cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="4.5"/>`).join('');
+  $('chart').innerHTML = `
+    <svg class="chart" viewBox="0 0 ${W} ${H}" aria-label="Évolution du poids">
+      <polyline class="plan" points="${plan}"/>
+      ${real ? `<polyline class="real" points="${real}"/>` : ''}
+      ${dots}
+    </svg>
+    <div class="legend"><span><i class="lp"></i>Prévu</span><span><i class="la"></i>Réel</span></div>`;
+}
+
 function renderSuivi() {
   const p = db.profile;
-  if (!p) { $('rInfo').textContent = 'Renseigne ton profil pour voir tes résultats.'; return; }
+  if (!p) {
+    $('rInfo').textContent = 'Renseigne ton profil pour voir ton plan.';
+    $('chart').innerHTML = '';
+    $('wkTable').innerHTML = '';
+    return;
+  }
   const r = calc(p);
-  const cons = dayEntries($('day').value).reduce((s, e) => s + e.kcal, 0);
-  $('rLoseLbl').textContent = r.gain ? 'kcal à gagner' : 'kcal à perdre';
-  $('rLose').textContent = fmt(r.total);
-  $('rDaily').textContent = fmt(r.daily);
-  $('rCons').textContent = fmt(cons);
-  $('rDur').textContent = r.days > 0 && isFinite(r.days) ? r.weeks + ' sem.' : '—';
+  $('tLoseLbl').textContent = r.gain ? 'kcal à gagner' : 'kcal à perdre';
+  $('tLose').textContent = fmt(r.total);
+  $('tDaily').textContent = fmt(r.daily);
+  $('tCons').textContent = fmt(dayTotal(curDay));
+  $('tDur').textContent = r.days > 0 && isFinite(r.days) ? r.weeks + ' sem.' : '—';
 
-  let info = r.kg === 0
-    ? 'Objectif atteint : aucun écart à viser.'
-    : `${r.gain ? 'Prise' : 'Perte'} visée de ${r.kg.toFixed(1)} kg. `;
-  if (r.kg > 0 && !isFinite(r.days)) info = "Objectif impossible avec l'apport minimal : vérifie le poids visé.";
-  else if (r.kg > 0) info += `${r.gain ? 'Surplus' : 'Déficit'} de ${fmt(r.diff)} kcal/jour, soit environ ${r.weekly.toFixed(2)} kg par semaine, soit ${r.days} jours. `;
-  info += `Métabolisme de base ${fmt(r.bmr)} kcal, dépense totale ${fmt(r.tdee)} kcal.`;
+  let info;
+  if (r.kg === 0) info = 'Objectif atteint : aucun écart à viser.';
+  else if (!isFinite(r.days)) info = "Objectif impossible avec l'apport minimal : vérifie le poids visé.";
+  else info = `${r.gain ? 'Prise' : 'Perte'} visée de ${r.kg.toFixed(1)} kg, soit environ ${r.weekly.toFixed(2)} kg par semaine (${r.gain ? 'surplus' : 'déficit'} de ${fmt(r.diff)} kcal par jour). Métabolisme de base : ${fmt(r.bmr)} kcal.`;
   $('rInfo').textContent = info;
 
   const start = db.start || today();
   const weigh = db.weights || [];
   const weekOf = d => Math.floor((new Date(d) - new Date(start)) / (7 * 864e5));
   const n = Math.min(r.weeks, 104);
+  const planned = [], actual = [];
   let rows = '';
   for (let i = 0; i <= n; i++) {
-    const planned = r.kg === 0 ? p.poids
+    const pl = r.kg === 0 ? p.poids
       : r.gain ? Math.min(p.visee, p.poids + r.weekly * i)
       : Math.max(p.visee, p.poids - r.weekly * i);
     const logs = weigh.filter(x => weekOf(x.d) === i).sort((a, b) => (a.d < b.d ? -1 : 1));
-    const actual = logs.length ? logs[logs.length - 1].kg : null;
-    const diff = actual === null ? null : actual - planned;
+    const act = logs.length ? logs[logs.length - 1].kg : null;
+    planned.push(pl);
+    actual.push(act);
+    const diff = act === null ? null : act - pl;
     const bad = diff !== null && (r.gain ? diff < 0 : diff > 0);
-    rows += `<tr><td>${i}</td><td>${planned.toFixed(1)} kg</td>
-      <td>${actual === null ? '—' : actual.toFixed(1) + ' kg'}</td>
+    rows += `<tr><td>${i}</td><td>${pl.toFixed(1)} kg</td>
+      <td>${act === null ? '—' : act.toFixed(1) + ' kg'}</td>
       <td class="${diff === null ? '' : bad ? 'bad' : 'ok'}">${diff === null ? '—' : (diff > 0 ? '+' : '') + diff.toFixed(1)}</td></tr>`;
   }
   $('wkTable').innerHTML = rows;
+  drawChart(planned, actual);
 }
 
 $('addW').onclick = () => {
   const kg = +$('wkw').value;
-  if (!kg) return;
+  if (!kg) { toast('Indique ton poids'); return; }
   db.weights = (db.weights || []).concat({ d: today(), kg });
   save();
   $('wkw').value = '';
-  renderSuivi();
+  refresh();
+  toast('Pesée enregistrée');
 };
 
 // ---------- Navigation ----------
@@ -809,22 +1156,46 @@ const PAGES = ['accueil', 'ajouter', 'suivi', 'profil'];
 function show(name) {
   PAGES.forEach(n => $('p-' + n).classList.toggle('hide', n !== name));
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.go === name));
+  if (name === 'ajouter') { curDay = curDay || today(); }
   refresh();
   window.scrollTo(0, 0);
 }
 
 function refresh() {
   renderAccueil();
+  renderMealSeg();
+  $('addEyebrow').textContent = `Pour ${fmtDay(curDay).toLowerCase()}`;
+  renderFoods();
+  renderPicked();
   renderSuivi();
-  $('dayLabel').textContent = fmtDay($('day').value);
+  renderProfil();
 }
 
 // ---------- Démarrage ----------
-$('day').value = today();
-$('day').addEventListener('change', refresh);
 $('naissance').max = today();
-$('meal').innerHTML = mealOpts();
-$('foodSel').innerHTML = FOODS.map((f, i) => `<option value="${i}">${f[0]} (${f[1]} kcal/100 g)</option>`).join('');
+
+// Bouton œil : affiche ou masque tout champ de mot de passe (ou de clé API)
+const EYE_ON = '<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF = '<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
+document.querySelectorAll('input[type=password]').forEach(inp => {
+  const wrap = document.createElement('div');
+  wrap.className = 'pw';
+  inp.parentNode.insertBefore(wrap, inp);
+  wrap.appendChild(inp);
+  const eye = document.createElement('button');
+  eye.type = 'button';
+  eye.className = 'eye';
+  eye.setAttribute('aria-label', 'Afficher le mot de passe');
+  eye.innerHTML = EYE_ON;
+  eye.onclick = () => {
+    const show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    eye.innerHTML = show ? EYE_OFF : EYE_ON;
+    eye.setAttribute('aria-label', show ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+  };
+  wrap.appendChild(eye);
+});
+$('foodList').innerHTML = '';
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.dataset.go));
 
 const acc0 = getAccount();
