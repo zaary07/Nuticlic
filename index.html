@@ -211,6 +211,46 @@ nav button.on svg{stroke-width:2.4}
 /* Notification */
 #toast{position:fixed;left:50%;bottom:112px;transform:translate(-50%,16px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-size:14px;font-weight:600;transition:opacity .25s,transform .25s;z-index:60;max-width:88vw;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.2)}
 #toast.show{opacity:1;transform:translate(-50%,0)}
+/* Eau */
+.water{padding:18px}
+.water-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.water-big{display:block;font-size:26px;font-weight:800;letter-spacing:-.6px;color:var(--ink)}
+.water-top small{display:block;color:var(--mut);font-size:12.5px;margin-top:3px}
+.water-btns{display:flex;gap:8px;align-items:center;flex:none}
+.wminus{width:40px;height:40px;border-radius:14px;border:1px solid var(--line2);background:var(--card);color:var(--ink);font-size:20px;font-weight:700;cursor:pointer}
+.wplus{height:40px;padding:0 14px;border:0;border-radius:14px;background:#0EA5E9;color:#fff;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 6px 16px rgba(14,165,233,.28)}
+.wbar{height:10px;border-radius:999px;background:var(--soft);margin-top:16px;overflow:hidden}
+.wbar span{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#38BDF8,#0EA5E9);transition:width .5s ease}
+.water-info{font-size:13px;color:var(--mut);margin:10px 0 0;line-height:1.45}
+/* Boissons */
+.tag{display:inline-block;padding:5px 10px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap;flex:none}
+.t-ok{background:#E3F6EC;color:#0F7A57}
+.t-mod{background:#E8F0FD;color:#2456A6}
+.t-lim{background:#FFF3DC;color:#8A5300}
+.t-no{background:#FDECEC;color:#B42318}
+:root[data-theme="dark"] .t-ok{background:#12302A;color:#6EE7B7}
+:root[data-theme="dark"] .t-mod{background:#17233A;color:#93C5FD}
+:root[data-theme="dark"] .t-lim{background:#2F2412;color:#F5CD86}
+:root[data-theme="dark"] .t-no{background:#3A1717;color:#FCA5A5}
+.legend-tags{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.it small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.dk-note{font-size:12px;color:var(--mut);margin:12px 2px 0;line-height:1.5}
+/* Case à cocher */
+.ck{display:flex;align-items:center;gap:10px;margin:14px 0 2px;font-size:14px;font-weight:600;color:var(--ink);letter-spacing:0;text-transform:none;cursor:pointer}
+.ck input{appearance:auto;-webkit-appearance:checkbox;width:20px;height:20px;padding:0;margin:0;border:0;box-shadow:none;accent-color:var(--accent);flex:none}
+/* Sommeil */
+.sleep{background:linear-gradient(150deg,#1E1B4B,#3730A3);color:#fff;border:0;box-shadow:0 16px 36px rgba(55,48,163,.28);padding:20px}
+.sleep-top{display:flex;justify-content:space-between;gap:12px}
+.sleep-r{text-align:right}
+.sleep-k{display:block;opacity:.75;font-size:12px;font-weight:600}
+.sleep-top b{display:block;font-size:24px;font-weight:800;letter-spacing:-.5px;margin-top:3px}
+.sleep .water-info{color:rgba(255,255,255,.85)}
+.sleep-log{margin-top:16px;padding-top:16px;border-top:1px solid rgba(255,255,255,.18)}
+.sleep-log label{color:rgba(255,255,255,.85);margin:0 0 8px}
+.sleep-row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+.sleep-row input{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.28);color:#fff}
+.sleep-row input::placeholder{color:rgba(255,255,255,.6)}
+.sleep-row .btn{margin:0;width:auto;height:50px;padding:0 18px;background:#fff;color:#3730A3;box-shadow:none}
 </style>
 </head>
 <body>
@@ -299,12 +339,54 @@ nav button.on svg{stroke-width:2.4}
         <p class="hero-msg" id="todayMsg"></p>
       </div>
 
+      <div class="card water">
+        <div class="water-top">
+          <div>
+            <b class="water-big" id="wTxt">0 L</b>
+            <small id="wSub"></small>
+          </div>
+          <div class="water-btns">
+            <button class="wminus" id="wMinus" aria-label="Retirer un verre">−</button>
+            <button class="wplus" id="wPlus">+ 1 verre</button>
+          </div>
+        </div>
+        <div class="wbar"><span id="wBar"></span></div>
+        <p class="water-info" id="wInfo"></p>
+      </div>
+
+      <div class="card sleep">
+        <div class="sleep-top">
+          <div>
+            <span class="sleep-k">Coucher conseillé</span>
+            <b id="slBed">—</b>
+          </div>
+          <div class="sleep-r">
+            <span class="sleep-k">Réveil</span>
+            <b id="slWake">—</b>
+          </div>
+        </div>
+        <p class="water-info" id="slInfo"></p>
+        <div class="sleep-log">
+          <label for="slHours">Dormi cette nuit (en heures)</label>
+          <div class="sleep-row">
+            <input id="slHours" type="number" step="0.25" min="0" max="24" inputmode="decimal" placeholder="ex. 7,5">
+            <button class="btn" id="slSave">Enregistrer</button>
+          </div>
+          <p class="water-info" id="slAvg"></p>
+        </div>
+      </div>
+
       <div class="sh"><h2>Repas</h2></div>
       <div class="mtiles" id="mealTiles"></div>
 
       <div class="sh" style="margin-top:26px"><h2>Journal du jour</h2></div>
       <div class="card" style="padding:6px 18px">
         <div id="list"></div>
+      </div>
+
+      <div class="sh" style="margin-top:26px"><h2>Boissons du jour</h2></div>
+      <div class="card" style="padding:6px 18px">
+        <div id="dkList"></div>
       </div>
     </section>
 
@@ -347,6 +429,29 @@ nav button.on svg{stroke-width:2.4}
         </div>
 
         <div class="flist" id="foodList"></div>
+      </div>
+
+      <div class="card">
+        <div class="sh"><h2>Boissons</h2></div>
+        <div class="legend-tags">
+          <span class="tag t-ok">À privilégier</span>
+          <span class="tag t-mod">Avec modération</span>
+          <span class="tag t-lim">À limiter</span>
+          <span class="tag t-no">Déconseillé</span>
+        </div>
+        <div class="flist" id="dkGuide" style="max-height:none"></div>
+        <div class="picked hide" id="dkPick">
+          <div class="pk-h"><b id="dkName"></b><button class="link" id="dkClose">Fermer</button></div>
+          <p class="msg" id="dkAdv" style="margin:0 0 12px"></p>
+          <div class="chips" id="dkChips"></div>
+          <div class="pk-row">
+            <div><label>Volume (ml)</label><input id="dkMl" type="number" inputmode="numeric" value="250" min="0"></div>
+            <div></div>
+          </div>
+          <div class="pk-tot"><span>Calories</span><b id="dkKcal">0 kcal</b></div>
+          <button class="btn" id="dkAdd">Ajouter à la journée</button>
+        </div>
+        <p class="dk-note">Repères généraux, valeurs indicatives. Pour toute question de santé, demande l’avis d’un professionnel.</p>
       </div>
 
       <details class="card">
@@ -452,6 +557,69 @@ nav button.on svg{stroke-width:2.4}
             </div>
           </div>
           <button class="btn" id="saveProfile">Enregistrer</button>
+        </div>
+      </details>
+
+      <details class="sec">
+        <summary>Eau et rappels</summary>
+        <div class="sec-b">
+          <p class="msg" style="margin-top:0" id="wGoalTxt"></p>
+          <label class="ck"><input type="checkbox" id="remOn"><span>Me rappeler de boire de l’eau</span></label>
+          <div class="row">
+            <div><label>Un rappel toutes les</label>
+              <select id="remEvery">
+                <option value="60">1 heure</option>
+                <option value="90">1 h 30</option>
+                <option value="120">2 heures</option>
+                <option value="180">3 heures</option>
+              </select>
+            </div>
+            <div><label>De</label>
+              <select id="remFrom">
+                <option value="7">7 h</option><option value="8">8 h</option><option value="9">9 h</option><option value="10">10 h</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <div><label>À</label>
+              <select id="remTo">
+                <option value="20">20 h</option><option value="21">21 h</option><option value="22">22 h</option><option value="23">23 h</option>
+              </select>
+            </div>
+            <div></div>
+          </div>
+          <button class="btn ghost" id="remTest">Tester une notification</button>
+          <div class="msg" id="remMsg"></div>
+        </div>
+      </details>
+
+      <details class="sec">
+        <summary>Sommeil et rappels</summary>
+        <div class="sec-b">
+          <p class="msg" style="margin-top:0" id="slGoalTxt"></p>
+          <label class="ck"><input type="checkbox" id="slOn"><span>Me rappeler l’heure du coucher et du réveil</span></label>
+          <div class="row">
+            <div><label>Heure de réveil</label><input id="slWakeIn" type="time"></div>
+            <div><label>Sommeil visé</label>
+              <select id="slHoursIn">
+                <option value="7.5">7 h 30 (5 cycles)</option>
+                <option value="8">8 h</option>
+                <option value="8.5">8 h 30</option>
+                <option value="9">9 h (6 cycles)</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <div><label>Rappel avant le coucher</label>
+              <select id="slLead">
+                <option value="15">15 minutes</option>
+                <option value="30">30 minutes</option>
+                <option value="60">1 heure</option>
+              </select>
+            </div>
+            <div></div>
+          </div>
+          <div class="msg" id="slMsg"></div>
         </div>
       </details>
 
@@ -776,7 +944,7 @@ function defaultMeal() {
   return h < 10 ? 'Petit-déj' : h < 15 ? 'Déjeuner' : h < 22 ? 'Dîner' : 'Collation';
 }
 function dayEntries(d) { return (db.log && db.log[d]) || []; }
-function dayTotal(d) { return dayEntries(d).reduce((s, e) => s + e.kcal, 0); }
+function dayTotal(d) { return dayEntries(d).reduce((s, e) => s + e.kcal, 0) + dayDrinks(d).reduce((s, e) => s + e.kcal, 0); }
 
 function addEntry(name, kcal, meal) {
   db.log = db.log || {};
@@ -1187,13 +1355,327 @@ function show(name) {
 
 function refresh() {
   renderAccueil();
+  renderWater();
+  renderDkList();
+  renderSleep();
   renderMealSeg();
   $('addEyebrow').textContent = `Pour ${fmtDay(curDay).toLowerCase()}`;
   renderFoods();
   renderPicked();
+  renderDkGuide();
+  renderDkPick();
   renderSuivi();
   renderProfil();
+  renderRem();
 }
+
+// ---------- Boissons ----------
+// kcal pour 100 ml : valeurs indicatives
+const DRINKS = [
+  { n: 'Eau plate', k: 0, r: 'ok', w: true, a: 'La boisson de référence pour bien s’hydrater.' },
+  { n: 'Eau gazeuse', k: 0, r: 'ok', w: true, a: 'Aussi hydratante que l’eau plate, sans sucre.' },
+  { n: 'Thé nature sans sucre', k: 1, r: 'ok', a: 'Sans sucre ajouté, il apporte très peu de calories.' },
+  { n: 'Tisane', k: 0, r: 'ok', a: 'Sans caféine et sans calories.' },
+  { n: 'Café noir sans sucre', k: 2, r: 'mod', a: 'Environ 2 à 3 cafés par jour au maximum.' },
+  { n: 'Café au lait', k: 40, r: 'mod', a: 'Le lait ajoute des calories : une tasse par jour suffit.' },
+  { n: 'Thé sucré', k: 8, r: 'mod', a: 'Limiter le sucre ajouté.' },
+  { n: 'Lait demi-écrémé', k: 46, r: 'mod', a: 'Bon pour le calcium, mais il compte dans les calories.' },
+  { n: 'Jus d’orange 100 %', k: 45, r: 'lim', a: 'Sucre naturel mais peu de fibres : un petit verre.' },
+  { n: 'Smoothie du commerce', k: 55, r: 'lim', a: 'Souvent très sucré : mieux vaut le faire soi-même.' },
+  { n: 'Soda light', k: 0, r: 'lim', a: 'Sans calories, mais peu recommandé au quotidien.' },
+  { n: 'Soda classique', k: 42, r: 'no', a: 'Beaucoup de sucre ajouté : déconseillé au quotidien.' },
+  { n: 'Boisson énergisante', k: 45, r: 'no', a: 'Caféine et sucre en grande quantité : déconseillée.' },
+  { n: 'Bière', k: 43, r: 'no', a: 'L’alcool est déconseillé : à éviter ou très occasionnel.' },
+  { n: 'Vin rouge', k: 85, r: 'no', a: 'L’alcool est déconseillé : à éviter ou très occasionnel.' }
+];
+const TAGS = { ok: ['À privilégier', 't-ok'], mod: ['Avec modération', 't-mod'], lim: ['À limiter', 't-lim'], no: ['Déconseillé', 't-no'] };
+const GLASS = 250;
+let dkSel = null;
+const dayDrinks = d => (db.drinks && db.drinks[d]) || [];
+const fmtL = ml => (ml / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' L';
+const pl = n => (n > 1 ? 's' : '');
+const uid = () => Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+const waterMl = d => dayDrinks(d).filter(x => x.w).reduce((s, x) => s + x.ml, 0);
+
+// Objectif indicatif : environ 35 ml par kg, entre 1,5 L et 3,5 L
+function waterGoalMl() {
+  const p = db.profile;
+  if (!p || !p.poids) return 0;
+  return Math.min(3500, Math.max(1500, Math.round(p.poids * 35 / 50) * 50));
+}
+
+function addDrinkEntry(item, ml) {
+  db.drinks = db.drinks || {};
+  const kcal = Math.round(item.k * ml / 100);
+  db.drinks[curDay] = dayDrinks(curDay).concat({ id: uid(), name: item.n, ml, kcal, w: !!item.w });
+  save(); refresh();
+  toast(item.w ? `+ ${fmt(ml)} ml d’eau` : `${item.n} ajouté · ${fmt(kcal)} kcal`);
+}
+function addWaterGlass() { addDrinkEntry({ n: 'Eau plate', k: 0, w: true }, GLASS); }
+function removeWaterGlass() {
+  const list = dayDrinks(curDay);
+  const i = list.map(x => !!x.w).lastIndexOf(true);
+  if (i < 0) { toast('Aucune eau à retirer ce jour'); return; }
+  db.drinks[curDay] = list.filter((_, j) => j !== i);
+  save(); refresh();
+}
+
+function renderWater() {
+  const goal = waterGoalMl(), ml = waterMl(curDay);
+  $('wTxt').textContent = fmtL(ml);
+  $('wBar').style.width = goal ? Math.min(100, ml / goal * 100) + '%' : '0%';
+  if (!goal) {
+    $('wSub').textContent = 'Objectif à calculer';
+    $('wInfo').textContent = 'Renseigne ton poids dans Profil pour calculer ton objectif d’eau.';
+    return;
+  }
+  $('wSub').textContent = `sur ${fmtL(goal)} conseillés`;
+  const left = Math.ceil((goal - ml) / GLASS);
+  $('wInfo').textContent = ml >= goal
+    ? 'Objectif d’eau atteint, bravo.'
+    : `Encore ${fmtL(goal - ml)} à boire, soit environ ${left} verre${pl(left)}.`;
+}
+
+function renderDkList() {
+  const list = dayDrinks(curDay);
+  $('dkList').innerHTML = list.length
+    ? list.map(x => `
+        <div class="it">
+          <div class="n"><b>${esc(x.name)}</b><small>${fmt(x.ml)} ml</small></div>
+          <div class="k">${fmt(x.kcal)} kcal</div>
+          <button class="x" data-did="${esc(x.id)}" aria-label="Supprimer">${ICON_X}</button>
+        </div>`).join('')
+    : '<div class="empty" style="padding:18px 8px">Aucune boisson enregistrée ce jour.</div>';
+}
+
+function renderDkGuide() {
+  $('dkGuide').innerHTML = DRINKS.map((d, i) =>
+    `<button class="fr" data-d="${i}"><span>${esc(d.n)}</span><span class="tag ${TAGS[d.r][1]}">${TAGS[d.r][0]}</span></button>`
+  ).join('');
+}
+
+function renderDkPick() {
+  if (dkSel === null) { $('dkPick').classList.add('hide'); return; }
+  const d = DRINKS[dkSel];
+  const ml = +$('dkMl').value || 0;
+  $('dkPick').classList.remove('hide');
+  $('dkName').textContent = d.n;
+  $('dkAdv').innerHTML = `<span class="tag ${TAGS[d.r][1]}">${TAGS[d.r][0]}</span> ${esc(d.a)}`;
+  $('dkChips').innerHTML = [150, 250, 330, 500].map(v =>
+    `<button class="chip ${v === ml ? 'on' : ''}" data-ml="${v}">${v} ml</button>`).join('');
+  $('dkKcal').textContent = fmt(d.k * ml / 100) + ' kcal';
+}
+
+$('wPlus').onclick = addWaterGlass;
+$('wMinus').onclick = removeWaterGlass;
+$('dkList').onclick = e => {
+  const btn = e.target.closest('button[data-did]');
+  if (!btn) return;
+  db.drinks[curDay] = dayDrinks(curDay).filter(x => String(x.id) !== btn.dataset.did);
+  save(); refresh();
+  toast('Boisson supprimée');
+};
+$('dkGuide').onclick = e => {
+  const btn = e.target.closest('button[data-d]');
+  if (!btn) return;
+  dkSel = +btn.dataset.d;
+  $('dkMl').value = 250;
+  renderDkPick();
+  $('dkPick').scrollIntoView({ behavior: 'smooth', block: 'center' });
+};
+$('dkChips').onclick = e => {
+  const btn = e.target.closest('button[data-ml]');
+  if (!btn) return;
+  $('dkMl').value = btn.dataset.ml;
+  renderDkPick();
+};
+$('dkMl').oninput = renderDkPick;
+$('dkClose').onclick = () => { dkSel = null; renderDkPick(); };
+$('dkAdd').onclick = () => {
+  if (dkSel === null) return;
+  const ml = +$('dkMl').value;
+  if (!ml) { toast('Indique le volume'); return; }
+  const item = DRINKS[dkSel];
+  dkSel = null;
+  addDrinkEntry(item, ml);
+  renderDkPick();
+};
+
+// ---------- Rappels d'eau ----------
+// Les rappels sont envoyés quand Nutriclic est ouverte ou récemment utilisée.
+// Sans serveur, une application fermée ou un téléphone verrouillé ne peut pas être prévenu.
+const remDefaults = { on: false, every: 120, from: 8, to: 21 };
+const remS = () => Object.assign({}, remDefaults, db.reminders || {});
+function saveRem(patch) { db.reminders = Object.assign(remS(), patch); save(); }
+
+function remStatus(s) {
+  if (!('Notification' in window)) return 'Notifications indisponibles ici. Sur iPhone : Partager › « Sur l’écran d’accueil », puis ouvre Nutriclic depuis son icône.';
+  if (Notification.permission === 'denied') return 'Notifications bloquées : autorise-les pour Nutriclic dans les réglages du téléphone.';
+  if (!s.on) return 'Active les rappels pour recevoir une notification pendant la journée.';
+  return 'Rappels actifs. Ils arrivent quand Nutriclic est ouverte ou utilisée récemment.';
+}
+
+function renderRem() {
+  const s = remS();
+  $('remOn').checked = !!s.on;
+  $('remEvery').value = String(s.every);
+  $('remFrom').value = String(s.from);
+  $('remTo').value = String(s.to);
+  const goal = waterGoalMl();
+  $('wGoalTxt').textContent = goal
+    ? `Objectif conseillé : ${fmtL(goal)} par jour, soit environ ${Math.ceil(goal / GLASS)} verres de 250 ml. Estimation d’environ 35 ml par kilo, à ajuster selon la chaleur et le sport.`
+    : 'Renseigne ton poids dans Mes mesures pour calculer ton objectif d’eau.';
+  $('remMsg').textContent = remStatus(s);
+}
+
+function notifyMsg(title, body, tag) {
+  const opts = { body, icon: 'icons/icon-192.png', tag };
+  const fallback = () => { try { new Notification(title, opts); } catch (e) {} };
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.ready.then(reg => reg.showNotification(title, opts)).catch(fallback);
+  } else {
+    fallback();
+  }
+}
+function notifyWater(body) { notifyMsg('Nutriclic : pense à boire de l’eau', body, 'eau'); }
+
+function checkReminder() {
+  const s = remS();
+  if (!s.on || !('Notification' in window) || Notification.permission !== 'granted') return;
+  const now = new Date(), h = now.getHours();
+  if (h < s.from || h >= s.to) return;
+  const mins = (h - s.from) * 60 + now.getMinutes();
+  if (mins % s.every > 1) return;                       // seulement au début de chaque créneau
+  const slot = today() + '-' + Math.floor(mins / s.every);
+  if (localStorage.getItem('kalia-rem-sent') === slot) return;  // un seul rappel par créneau
+  localStorage.setItem('kalia-rem-sent', slot);
+  const goal = waterGoalMl(), ml = waterMl(today());
+  if (goal && ml >= goal) return;                       // objectif déjà atteint
+  notifyWater(goal ? `Il te reste ${fmtL(goal - ml)} à boire aujourd’hui.` : 'Pense à boire un verre d’eau.');
+}
+
+let remTimer = null;
+function tick() { checkReminder(); checkSleep(); }
+function startReminders() {
+  clearInterval(remTimer);
+  remTimer = null;
+  if (!remS().on && !slS().on) return;
+  tick();
+  remTimer = setInterval(tick, 30000);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+
+$('remOn').onchange = async () => {
+  if ($('remOn').checked && 'Notification' in window && Notification.permission !== 'granted') {
+    const r = await Notification.requestPermission();
+    if (r !== 'granted') { saveRem({ on: false }); renderRem(); return; }
+  }
+  if ($('remOn').checked && !('Notification' in window)) { saveRem({ on: false }); renderRem(); return; }
+  saveRem({ on: $('remOn').checked });
+  startReminders();
+  renderRem();
+};
+$('remEvery').onchange = () => { saveRem({ every: +$('remEvery').value }); startReminders(); renderRem(); };
+$('remFrom').onchange = () => { saveRem({ from: +$('remFrom').value }); startReminders(); renderRem(); };
+$('remTo').onchange = () => { saveRem({ to: +$('remTo').value }); startReminders(); renderRem(); };
+$('remTest').onclick = async () => {
+  if (!('Notification' in window)) { renderRem(); return; }
+  if (Notification.permission !== 'granted') {
+    const r = await Notification.requestPermission();
+    if (r !== 'granted') { renderRem(); return; }
+  }
+  notifyWater('Test : les rappels fonctionnent. Pense à boire un verre d’eau.');
+  renderRem();
+};
+
+// ---------- Sommeil ----------
+// Repères : cycles de 90 min, environ 15 min pour s’endormir, 7 à 9 h pour un adulte
+const slS = () => Object.assign({ on: false, wake: '07:00', hours: null, lead: 30 }, db.sleepPrefs || {});
+function saveSl(patch) { db.sleepPrefs = Object.assign(slS(), patch); save(); }
+const hm = s => { const [h, m] = String(s).split(':').map(Number); return h * 60 + m; };
+const wrapMin = m => ((m % 1440) + 1440) % 1440;
+const fmtHM = m => { m = wrapMin(m); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
+const fmtHours = h => `${Math.floor(h)} h${h % 1 ? ' ' + String(Math.round((h % 1) * 60)).padStart(2, '0') : ''}`;
+const addDays = (d, n) => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() + n); return x.toLocaleDateString('en-CA'); };
+// Sommeil visé : choisi par l’utilisateur, sinon 8 h (perte) ou 8 h 30 (prise de masse)
+function sleepHours() {
+  const s = slS();
+  if (s.hours) return +s.hours;
+  return db.profile && db.profile.objectif === 'gain' ? 8.5 : 8;
+}
+const wakeStr = () => slS().wake || '07:00';
+const bedMinutes = () => wrapMin(hm(wakeStr()) - Math.round(sleepHours() * 60) - 15);
+
+function renderSleep() {
+  const s = slS(), hours = sleepHours();
+  $('slBed').textContent = fmtHM(bedMinutes());
+  $('slWake').textContent = fmtHM(hm(wakeStr()));
+  $('slInfo').textContent = `Objectif : ${fmtHours(hours)} de sommeil, avec environ 15 min pour s’endormir.`;
+  if (document.activeElement !== $('slHours')) {
+    const v = db.sleepLog && db.sleepLog[today()];
+    $('slHours').value = v != null ? v : '';
+  }
+  const last7 = [0, 1, 2, 3, 4, 5, 6].map(i => db.sleepLog && db.sleepLog[addDays(today(), -i)]).filter(v => v != null);
+  $('slAvg').textContent = last7.length
+    ? `Moyenne sur 7 nuits : ${fmtHours(last7.reduce((a, b) => a + b, 0) / last7.length)} (${last7.length} nuit${pl(last7.length)} notée${pl(last7.length)}).`
+    : 'Note ta durée de sommeil chaque matin pour suivre ta moyenne.';
+
+  // Réglages dans le profil
+  const gain = db.profile && db.profile.objectif === 'gain';
+  $('slGoalTxt').textContent = (gain
+    ? 'Pour la prise de masse, vise 8 à 9 h : le muscle se répare pendant le sommeil.'
+    : 'Pour la perte de poids, vise 7 à 9 h : une nuit trop courte augmente souvent la faim.')
+    + ' Repère : 5 cycles de 90 min = 7 h 30, 6 cycles = 9 h. Repères généraux, non médicaux.';
+  $('slOn').checked = !!s.on;
+  $('slWakeIn').value = wakeStr();
+  $('slHoursIn').value = String(hours);
+  $('slLead').value = String(s.lead);
+  if (!('Notification' in window) || Notification.permission === 'denied') {
+    $('slMsg').textContent = remStatus({ on: true });
+  } else {
+    $('slMsg').textContent = s.on
+      ? `Rappels actifs : préparation au coucher ${s.lead} min avant ${fmtHM(bedMinutes())}, et réveil à ${fmtHM(hm(wakeStr()))}. Ils arrivent quand Nutriclic est ouverte ou utilisée récemment.`
+      : 'Active les rappels pour être prévenu du coucher et du réveil.';
+  }
+}
+
+function checkSleep() {
+  const s = slS();
+  if (!s.on || !('Notification' in window) || Notification.permission !== 'granted') return;
+  const now = new Date(), nowM = now.getHours() * 60 + now.getMinutes(), d = today();
+  const fire = (target, key, title, body) => {
+    if (wrapMin(nowM - target) > 1) return;                  // seulement dans la minute du créneau
+    if (localStorage.getItem(key) === d) return;             // une seule fois par jour
+    localStorage.setItem(key, d);
+    notifyMsg(title, body, key);
+  };
+  fire(wrapMin(bedMinutes() - s.lead), 'kalia-sleep-lead', 'Nutriclic : prépare-toi à dormir',
+    `Coucher conseillé à ${fmtHM(bedMinutes())} pour dormir ${fmtHours(sleepHours())}.`);
+  fire(hm(wakeStr()), 'kalia-sleep-wake', 'Nutriclic : bonjour, c’est l’heure de te lever',
+    'Pense à noter ta durée de sommeil dans l’app.');
+}
+
+$('slOn').onchange = async () => {
+  const on = $('slOn').checked;
+  if (on && 'Notification' in window && Notification.permission !== 'granted') {
+    const r = await Notification.requestPermission();
+    if (r !== 'granted') { saveSl({ on: false }); renderSleep(); return; }
+  }
+  saveSl({ on: on && 'Notification' in window });
+  startReminders();
+  renderSleep();
+};
+$('slWakeIn').onchange = () => { saveSl({ wake: $('slWakeIn').value || '07:00' }); startReminders(); renderSleep(); };
+$('slHoursIn').onchange = () => { saveSl({ hours: +$('slHoursIn').value }); renderSleep(); };
+$('slLead').onchange = () => { saveSl({ lead: +$('slLead').value }); startReminders(); renderSleep(); };
+$('slSave').onclick = () => {
+  const v = +$('slHours').value;
+  if (!v || v <= 0 || v > 24) { toast('Indique une durée entre 0 et 24 h'); return; }
+  db.sleepLog = db.sleepLog || {};
+  db.sleepLog[today()] = Math.round(v * 4) / 4;
+  save(); renderSleep();
+  toast('Nuit enregistrée');
+};
 
 // ---------- Démarrage ----------
 $('naissance').max = today();
@@ -1218,6 +1700,22 @@ document.querySelectorAll('input[type=password]').forEach(inp => {
     eye.setAttribute('aria-label', show ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
   };
   wrap.appendChild(eye);
+  // Pas de majuscule ni de correction automatique : le mot de passe reste exactement tel que tapé
+  inp.setAttribute('autocapitalize', 'none');
+  inp.setAttribute('autocorrect', 'off');
+  inp.spellcheck = false;
+  // Case « Afficher le mot de passe » : même effet que l'œil
+  const ck = document.createElement('label');
+  ck.className = 'ck';
+  ck.innerHTML = '<input type="checkbox"><span>Afficher le mot de passe</span>';
+  const cb = ck.querySelector('input');
+  cb.onchange = () => {
+    inp.type = cb.checked ? 'text' : 'password';
+    eye.innerHTML = cb.checked ? EYE_OFF : EYE_ON;
+    eye.setAttribute('aria-label', cb.checked ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+  };
+  eye.addEventListener('click', () => setTimeout(() => { cb.checked = inp.type === 'text'; }, 0));
+  wrap.after(ck);
 });
 $('foodList').innerHTML = '';
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.dataset.go));
@@ -1225,6 +1723,7 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.da
 const acc0 = getAccount();
 if (acc0 && localStorage.getItem('kalia-session') === acc0.user) enter();
 else showAuth();
+startReminders();
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
