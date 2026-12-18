@@ -110,6 +110,11 @@ input[type=date]{min-width:0}
 .it .n{flex:1;min-width:0}
 .it .n b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .it .k{font-weight:800;font-size:15px;white-space:nowrap}
+.it.mix-row{flex-wrap:wrap}
+.mix-g{width:84px;height:40px;margin:0;padding:0 8px;text-align:center;flex:none}
+.mix-u{color:var(--mut);font-size:13px;font-weight:700;margin:0 2px 0 -6px}
+.mix-act{display:flex;gap:22px;width:100%;margin-top:6px}
+.mix-act .link{margin:0}
 
 /* Ajouter */
 .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--line);padding:4px;border-radius:16px}
@@ -459,6 +464,7 @@ nav button.on svg{stroke-width:2.4}
           </div>
           <div class="pk-tot"><span>Calories estimées</span><b id="pickKcal">0 kcal</b></div>
           <button class="btn" id="addPick">Ajouter au repas</button>
+          <button class="btn ghost" id="addMixPick">Ajouter au mélange</button>
         </div>
 
         <div class="flist" id="foodList"></div>
@@ -474,6 +480,22 @@ nav button.on svg{stroke-width:2.4}
           <video id="scanVideo" playsinline muted style="width:100%;border-radius:14px;background:#000"></video>
           <button class="btn ghost" id="scanStop" style="margin-top:8px">Arrêter le scan</button>
         </div>
+      </div>
+
+      <div class="card" id="mixCard">
+        <div class="sh"><h2>Mélange</h2></div>
+        <p class="msg" style="margin-top:0">Pour un repas composé, par exemple flocons d’avoine + yaourt + miel : ajoute chaque ingrédient avec sa quantité, le total se calcule tout seul.</p>
+        <div class="flist" id="mixList" style="max-height:none"></div>
+        <div class="pk-tot"><span>Total du mélange</span><b id="mixTot">0 kcal</b></div>
+        <label>Nom du mélange (facultatif)</label>
+        <input id="mixName" placeholder="Ex. Porridge yaourt miel" autocomplete="off">
+        <button class="btn" id="mixAdd">Ajouter au repas</button>
+        <div class="row" style="margin-top:10px">
+          <button class="btn ghost" id="mixSave" style="margin-top:0">Enregistrer la recette</button>
+          <button class="btn ghost" id="mixClear" style="margin-top:0">Vider</button>
+        </div>
+        <div class="sh" style="margin-top:22px"><h2>Mes mélanges</h2></div>
+        <div class="flist" id="mixSaved" style="max-height:none"></div>
       </div>
 
       <div class="card">
@@ -823,7 +845,8 @@ const FOODS = [
   ['Thon au naturel', 116], ['Lentilles cuites', 116], ['Œuf entier', 143], ['Emmental', 380],
   ['Yaourt nature', 60], ['Lait demi-écrémé', 46], ['Pomme', 52], ['Banane', 89], ['Avocat', 160],
   ['Carotte crue', 41], ['Salade verte', 15], ['Amandes', 579], ['Chocolat noir 70 %', 598],
-  ['Croissant', 406], ['Pizza margherita', 266], ['Huile d\'olive', 884], ['Beurre', 717]
+  ['Croissant', 406], ['Pizza margherita', 266], ['Huile d\'olive', 884], ['Beurre', 717],
+  ['Flocons d\'avoine (cru)', 370], ['Miel', 304]
 ];
 const PROMPT = `Tu es nutritionniste. Analyse cette photo d'assiette : identifie chaque aliment, estime son poids en grammes et ses calories. Réponds UNIQUEMENT avec un objet JSON, sans texte autour, de la forme {"aliments":[{"nom":"","grammes":0,"kcal":0,"proteines":0,"glucides":0,"lipides":0}],"kcal_total":0,"confiance":"faible|moyenne|elevee"}. Les valeurs sont des estimations.`;
 const ITER = 200000;
@@ -1061,9 +1084,11 @@ function defaultMeal() {
 function dayEntries(d) { return (db.log && db.log[d]) || []; }
 function dayTotal(d) { return dayEntries(d).reduce((s, e) => s + e.kcal, 0) + dayDrinks(d).reduce((s, e) => s + e.kcal, 0); }
 
-function addEntry(name, kcal, meal) {
+function addEntry(name, kcal, meal, detail) {
   db.log = db.log || {};
-  db.log[curDay] = dayEntries(curDay).concat({ id: Date.now(), name, kcal: Math.round(kcal) || 0, meal });
+  const e = { id: Date.now(), name, kcal: Math.round(kcal) || 0, meal };
+  if (detail) e.detail = detail;
+  db.log[curDay] = dayEntries(curDay).concat(e);
   save(); refresh();
   toast(`Ajouté à ${meal.toLowerCase()} · ${fmt(kcal)} kcal`);
 }
@@ -1126,7 +1151,7 @@ function renderAccueil() {
           <div class="grp-h"><span>${m}</span><span>${fmt(t)} kcal</span></div>
           ${items.map(e => `
             <div class="it">
-              <div class="n"><b>${esc(e.name)}</b></div>
+              <div class="n"><b>${esc(e.name)}</b>${e.detail ? `<small>${esc(e.detail)}</small>` : ''}</div>
               <div class="k">${fmt(e.kcal)} kcal</div>
               <button class="x" data-id="${e.id}" aria-label="Supprimer">${ICON_X}</button>
             </div>`).join('')}
@@ -1219,6 +1244,99 @@ $('addFree').onclick = () => {
   if (!kcal) { toast('Indique les calories'); return; }
   addEntry($('fname').value.trim() || 'Aliment', kcal, mealSel);
   $('fname').value = ''; $('fkcal').value = '';
+};
+
+// ---------- Mélanges : plusieurs aliments, un seul repas ----------
+function mixDraft() { return db.mixDraft || []; }
+function mixKcal(items) { return items.reduce((t, it) => t + it.per100 * it.g / 100, 0); }
+function mixDetail(items) { return items.map(it => `${it.name} ${it.g} g`).join(' + '); }
+function mixSetDraft(items) { db.mixDraft = items; save(); renderMix(); }
+function findMix(id) { return (db.mixes || []).find(m => String(m.id) === String(id)); }
+function renderMix() {
+  const items = mixDraft();
+  $('mixList').innerHTML = items.length
+    ? items.map((it, i) => `
+        <div class="it">
+          <div class="n"><b>${esc(it.name)}</b><small>${fmt(it.per100 * it.g / 100)} kcal</small></div>
+          <input class="mix-g" type="number" inputmode="numeric" min="0" value="${it.g}" data-mi="${i}" aria-label="Quantité en grammes">
+          <span class="mix-u">g</span>
+          <button class="x" data-mx="${i}" aria-label="Retirer">${ICON_X}</button>
+        </div>`).join('')
+    : '<div class="empty" style="padding:16px">Aucun ingrédient. Choisis un aliment dans la recherche, puis touche « Ajouter au mélange ».</div>';
+  $('mixTot').textContent = fmt(mixKcal(items)) + ' kcal';
+  const saved = db.mixes || [];
+  $('mixSaved').innerHTML = saved.length
+    ? saved.map(m => `
+        <div class="it mix-row">
+          <div class="n"><b>${esc(m.name)}</b><small>${fmt(mixKcal(m.items))} kcal · ${esc(mixDetail(m.items))}</small></div>
+          <button class="x" data-md="${m.id}" aria-label="Supprimer">${ICON_X}</button>
+          <div class="mix-act">
+            <button class="link" data-ma="${m.id}">Ajouter au repas</button>
+            <button class="link" data-me="${m.id}">Modifier</button>
+          </div>
+        </div>`).join('')
+    : '<div class="empty" style="padding:16px">Aucune recette enregistrée. Compose un mélange puis touche « Enregistrer la recette ».</div>';
+}
+$('addMixPick').onclick = () => {
+  if (pick === null) return;
+  const f = FOODS[pick];
+  const g = +$('grams').value || 0;
+  if (!g) { toast('Indique une quantité'); return; }
+  mixSetDraft(mixDraft().concat({ name: f[0], per100: f[1], g }));
+  pick = null;
+  $('search').value = '';
+  renderFoods(); renderPicked();
+  toast(`${f[0]} ajouté au mélange`);
+};
+$('mixList').onchange = e => {
+  const inp = e.target.closest('input[data-mi]');
+  if (!inp) return;
+  const items = mixDraft().slice();
+  const i = +inp.dataset.mi;
+  if (!items[i]) return;
+  items[i] = { ...items[i], g: Math.max(0, +inp.value || 0) };
+  mixSetDraft(items);
+};
+$('mixList').onclick = e => {
+  const b = e.target.closest('button[data-mx]');
+  if (!b) return;
+  mixSetDraft(mixDraft().filter((_, i) => i !== +b.dataset.mx));
+};
+$('mixAdd').onclick = () => {
+  const items = mixDraft();
+  if (!items.length) { toast('Ajoute au moins un ingrédient'); return; }
+  addEntry($('mixName').value.trim() || 'Mélange', mixKcal(items), mealSel, mixDetail(items));
+  $('mixName').value = '';
+  mixSetDraft([]);
+};
+$('mixSave').onclick = () => {
+  const items = mixDraft();
+  if (!items.length) { toast('Ajoute au moins un ingrédient'); return; }
+  const name = ($('mixName').value.trim() || mixDetail(items)).slice(0, 60);
+  db.mixes = (db.mixes || []).concat({ id: Date.now(), name, items: items.map(it => ({ ...it })) });
+  save(); renderMix();
+  toast('Recette enregistrée');
+};
+$('mixClear').onclick = () => { $('mixName').value = ''; mixSetDraft([]); };
+$('mixSaved').onclick = e => {
+  const add = e.target.closest('button[data-ma]');
+  const edit = e.target.closest('button[data-me]');
+  const del = e.target.closest('button[data-md]');
+  if (add) {
+    const m = findMix(add.dataset.ma);
+    if (m) addEntry(m.name, mixKcal(m.items), mealSel, mixDetail(m.items));
+  } else if (edit) {
+    const m = findMix(edit.dataset.me);
+    if (!m) return;
+    mixSetDraft(m.items.map(it => ({ ...it })));
+    $('mixName').value = m.name;
+    $('mixCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    toast('Recette chargée : tu peux changer les quantités');
+  } else if (del) {
+    db.mixes = (db.mixes || []).filter(m => String(m.id) !== del.dataset.md);
+    save(); renderMix();
+    toast('Recette supprimée');
+  }
 };
 
 // Photo
@@ -1477,6 +1595,7 @@ function refresh() {
   $('addEyebrow').textContent = `Pour ${fmtDay(curDay).toLowerCase()}`;
   renderFoods();
   renderPicked();
+  renderMix();
   renderDkGuide();
   renderDkPick();
   renderSuivi();
