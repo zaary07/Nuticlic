@@ -281,12 +281,42 @@ nav button.on svg{stroke-width:2.4}
       <button class="btn" id="btnCreate">Créer mon espace</button>
     </div>
 
-    <div id="formLogin" class="hide">
+    <form id="formLogin" class="hide" autocomplete="on">
       <label>Identifiant</label>
-      <input id="lUser" autocomplete="username" autocapitalize="none">
+      <input id="lUser" name="username" autocomplete="username" autocapitalize="none" spellcheck="false">
       <label>Mot de passe</label>
-      <input id="lPass" type="password" autocomplete="current-password">
-      <button class="btn" id="btnLogin">Se connecter</button>
+      <input id="lPass" name="password" type="password" autocomplete="current-password">
+      <label class="ck" style="margin:12px 0 0"><input type="checkbox" id="lRemember" checked><span>Garder mon mot de passe sur ce téléphone</span></label>
+      <button class="btn" id="btnLogin" type="submit">Se connecter</button>
+      <button type="button" class="link" id="btnForgot" style="margin:14px auto 0;display:block">Mot de passe oublié ?</button>
+    </form>
+
+    <form id="formForgot" class="hide" autocomplete="off">
+      <p class="msg" id="fgIntro" style="margin-top:0"></p>
+      <div id="fgCodeBlock">
+        <label>Identifiant</label>
+        <input id="fgUser" name="username" autocomplete="username" autocapitalize="none" spellcheck="false">
+        <label>Code de secours</label>
+        <input id="fgCode" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX">
+        <label>Nouveau mot de passe (6 caractères minimum)</label>
+        <input id="fgPass" type="password" autocomplete="new-password">
+        <label>Confirmer le nouveau mot de passe</label>
+        <input id="fgPass2" type="password" autocomplete="new-password">
+        <button class="btn" id="btnReset" type="submit">Changer le mot de passe</button>
+      </div>
+      <div id="fgWipeBlock" class="hide">
+        <button class="btn danger" id="btnWipe" type="button">Réinitialiser ce téléphone</button>
+        <div class="msg">Efface le compte et toutes les données de ce téléphone.</div>
+      </div>
+      <button type="button" class="link" id="btnBackLogin" style="margin:14px auto 0;display:block">Retour à la connexion</button>
+    </form>
+
+    <div id="recoveryShow" class="hide">
+      <p class="msg" style="margin-top:0">Ton code de secours :</p>
+      <div id="rcCode" style="font-family:ui-monospace,Menlo,monospace;font-size:20px;font-weight:800;letter-spacing:2px;text-align:center;padding:14px;border-radius:14px;background:rgba(15,143,110,.12);color:var(--ink)"></div>
+      <p class="msg">Il te permet de changer ton mot de passe si tu l’oublies, sans perdre tes données. Note-le ou enregistre-le dans Fichiers : il ne sera plus affiché.</p>
+      <button class="btn ghost" id="btnRcSave" type="button">Enregistrer dans Fichiers</button>
+      <button class="btn" id="btnRcOk" type="button" style="margin-top:10px">J’ai noté mon code, continuer</button>
     </div>
 
     <div class="msg err" id="authMsg"></div>
@@ -704,6 +734,19 @@ nav button.on svg{stroke-width:2.4}
       </details>
 
       <details class="sec">
+        <summary>Mot de passe et code de secours</summary>
+        <div class="sec-b">
+          <p class="msg" style="margin-top:0" id="rcInfo"></p>
+          <label>Mot de passe actuel</label>
+          <input id="rcPass" type="password" autocomplete="current-password">
+          <button class="btn" id="btnMakeRc">Créer un nouveau code de secours</button>
+          <div class="msg" id="rcNew"></div>
+          <button class="btn ghost" id="btnForget" style="margin-top:14px">Ne plus garder mon mot de passe sur ce téléphone</button>
+          <div class="msg">Le code de secours remplace l’ancien. Il sert seulement à changer le mot de passe. Une sauvegarde faite avant un changement s’ouvre avec l’ancien mot de passe.</div>
+        </div>
+      </details>
+
+      <details class="sec">
         <summary>Compte et sauvegarde</summary>
         <div class="sec-b">
           <p class="msg" style="margin-top:0">Connecté en tant que <b id="who" style="color:var(--ink)"></b>.</p>
@@ -851,15 +894,22 @@ async function readBackup(file, pass) {
 // ---------- Connexion ----------
 function authErr(t) { $('authMsg').textContent = t; }
 
+function showPanel(name) {
+  ['formNew', 'formLogin', 'formForgot', 'recoveryShow'].forEach(id => $(id).classList.toggle('hide', id !== name));
+}
 function showAuth() {
   const acc = getAccount();
   $('app').classList.add('hide');
   $('auth').classList.remove('hide');
   authErr('');
-  $('formNew').classList.toggle('hide', !!acc);
-  $('formLogin').classList.toggle('hide', !acc);
+  showPanel(acc ? 'formLogin' : 'formNew');
   $('authSub').textContent = acc ? 'Connecte-toi à ton espace.' : 'Crée ton espace sur ce téléphone.';
-  if (acc) $('lUser').value = acc.user;
+  if (acc) {
+    $('lUser').value = acc.user;
+    $('lPass').value = '';
+    $('lRemember').checked = true;
+    recallPassword().then(p => { if (p && !$('lPass').value) $('lPass').value = p; }).catch(() => {});
+  }
 }
 
 function enter() {
@@ -885,25 +935,20 @@ $('btnCreate').onclick = async () => {
   try {
     if (file) db = await readBackup(file, pass);
     const salt = rnd(16);
-    localStorage.setItem('kalia-account', JSON.stringify({ user, salt: b64(salt), hash: await verifier(pass, salt) }));
+    const acc = { user, salt: b64(salt), hash: await verifier(pass, salt) };
+    localStorage.setItem('kalia-account', JSON.stringify(acc));
+    const code = newRecoveryCode();
+    await setRecovery(acc, code);
+    try { await rememberPassword(pass); } catch (err) { /* navigateur sans stockage : pas de mémorisation */ }
     localStorage.setItem('kalia-session', user);
     save();
-    enter();
+    showRecovery(code, user);
   } catch (e) {
     authErr(file ? 'Sauvegarde illisible, ou mot de passe différent de celui de la sauvegarde.' : 'Création impossible : ' + e.message);
   }
 };
 
-$('btnLogin').onclick = async () => {
-  const acc = getAccount();
-  if (!acc) return showAuth();
-  if ($('lUser').value.trim() !== acc.user) return authErr('Identifiant inconnu sur ce téléphone.');
-  authErr('Vérification…');
-  if ((await verifier($('lPass').value, unb64(acc.salt))) !== acc.hash) return authErr('Mot de passe incorrect.');
-  localStorage.setItem('kalia-session', acc.user);
-  $('lPass').value = '';
-  enter();
-};
+
 
 $('btnLogout').onclick = () => { localStorage.removeItem('kalia-session'); showAuth(); };
 $('aFile').onchange = e => { const f = e.target.files[0]; $('aFileName').textContent = f ? f.name : 'Restaurer une sauvegarde (optionnel)'; };
@@ -1429,6 +1474,7 @@ function refresh() {
   renderSuivi();
   renderWeekly();
   renderPush();
+  renderRc();
   pushSync();
   renderProfil();
   renderRem();
@@ -2040,11 +2086,174 @@ $('btnDelete').onclick = async () => {
   if ($('delConf').value.trim().toUpperCase() !== 'SUPPRIMER') { $('delMsg').textContent = 'Tape SUPPRIMER pour confirmer.'; return; }
   if (!confirm('Effacer définitivement ce compte et toutes ses données sur ce téléphone ?')) return;
   $('delMsg').textContent = 'Suppression en cours…';
+  await wipeAll();
+};
+
+// ---------- Connexion : code de secours, mot de passe gardé, mot de passe oublié ----------
+const RC_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 caractères, sans 0/O ni 1/I
+function newRecoveryCode() {
+  const r = rnd(16);
+  let s = '';
+  for (let i = 0; i < 16; i++) s += RC_ALPHA[r[i] % 32];
+  return s.match(/.{4}/g).join('-');
+}
+const normCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+async function setRecovery(acc, code) {
+  const rsalt = rnd(16);
+  acc.rsalt = b64(rsalt);
+  acc.rhash = await verifier(normCode(code), rsalt);
+  localStorage.setItem('kalia-account', JSON.stringify(acc));
+}
+let pendingRc = null;
+function showRecovery(code, user) {
+  pendingRc = { code, user };
+  $('rcCode').textContent = code;
+  authErr('');
+  showPanel('recoveryShow');
+  $('authSub').textContent = 'Garde ce code précieusement.';
+}
+$('btnRcOk').onclick = () => { pendingRc = null; enter(); };
+$('btnRcSave').onclick = async () => {
+  if (!pendingRc) return;
+  const txt = `Nutriclic : code de secours\r\nIdentifiant : ${pendingRc.user}\r\nCode : ${pendingRc.code}\r\n\r\nLe code de secours permet de changer le mot de passe sans perdre tes données.\r\nGarde-le en lieu sûr : il ne sera plus affiché.\r\n`;
+  await saveFile(new Blob([txt], { type: 'text/plain;charset=utf-8' }), `nutriclic-code-secours-${slug(pendingRc.user)}.txt`, 'Code de secours Nutriclic');
+  toast('Code enregistré');
+};
+
+// Mot de passe gardé : chiffré avec une clé qui ne peut pas être exportée, stockée dans IndexedDB
+function kdb() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('nutriclic-keys', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('k');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+async function kReq(mode, fn) {
+  const d = await kdb();
+  return new Promise((res, rej) => {
+    const t = d.transaction('k', mode);
+    const req = fn(t.objectStore('k'));
+    t.oncomplete = () => res(req ? req.result : undefined);
+    t.onerror = () => rej(t.error);
+  });
+}
+const kGet = key => kReq('readonly', s => s.get(key));
+const kSet = (key, val) => kReq('readwrite', s => s.put(val, key));
+const kDel = key => kReq('readwrite', s => s.delete(key));
+async function rememberPassword(pass) {
+  let key = await kGet('key');
+  if (!key) {
+    key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    await kSet('key', key);
+  }
+  const iv = rnd(12);
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(pass));
+  await kSet('pw', { iv: b64(iv), data: b64(ct) });
+}
+async function recallPassword() {
+  const key = await kGet('key'), rec = await kGet('pw');
+  if (!key || !rec) return null;
+  try { return dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(rec.iv) }, key, unb64(rec.data))); }
+  catch (e) { return null; }
+}
+async function forgetPassword() {
+  await kDel('pw').catch(() => {});
+  await kDel('key').catch(() => {});
+}
+
+// Connexion
+$('formLogin').onsubmit = async e => {
+  e.preventDefault();
+  const acc = getAccount();
+  if (!acc) return showAuth();
+  if ($('lUser').value.trim() !== acc.user) return authErr('Identifiant inconnu sur ce téléphone.');
+  const pass = $('lPass').value;
+  authErr('Vérification…');
+  if ((await verifier(pass, unb64(acc.salt))) !== acc.hash) return authErr('Mot de passe incorrect.');
+  if ($('lRemember').checked) { try { await rememberPassword(pass); } catch (err) { /* sans stockage : connexion quand même */ } }
+  else await forgetPassword();
+  localStorage.setItem('kalia-session', acc.user);
+  $('lPass').value = '';
+  enter();
+};
+
+// Mot de passe oublié
+$('btnForgot').onclick = () => {
+  const acc = getAccount();
+  showPanel('formForgot');
+  $('authSub').textContent = 'Mot de passe oublié';
+  $('fgUser').value = acc ? acc.user : '';
+  $('fgCode').value = ''; $('fgPass').value = ''; $('fgPass2').value = '';
+  const hasRc = !!(acc && acc.rhash);
+  $('fgCodeBlock').classList.toggle('hide', !hasRc);
+  $('fgWipeBlock').classList.toggle('hide', hasRc);
+  $('fgIntro').textContent = hasRc
+    ? 'Entre le code de secours noté à la création du compte. Tes données restent sur ce téléphone.'
+    : 'Aucun code de secours n’a été créé pour ce compte. Sans lui, le mot de passe ne peut pas être retrouvé. Tu peux réinitialiser ce téléphone, ce qui efface les données.';
+  authErr('');
+};
+$('btnBackLogin').onclick = () => showAuth();
+$('formForgot').onsubmit = async e => {
+  e.preventDefault();
+  const acc = getAccount();
+  if (!acc || !acc.rhash) return authErr('Aucun code de secours pour ce compte.');
+  if ($('fgUser').value.trim() !== acc.user) return authErr('Identifiant inconnu sur ce téléphone.');
+  const code = normCode($('fgCode').value);
+  if (code.length !== 16) return authErr('Le code de secours compte 16 caractères.');
+  const p1 = $('fgPass').value, p2 = $('fgPass2').value;
+  if (p1.length < 6) return authErr('Nouveau mot de passe : 6 caractères minimum.');
+  if (p1 !== p2) return authErr('Les mots de passe ne correspondent pas.');
+  authErr('Vérification…');
+  if ((await verifier(code, unb64(acc.rsalt))) !== acc.rhash) return authErr('Code de secours incorrect.');
+  const salt = rnd(16);
+  acc.salt = b64(salt);
+  acc.hash = await verifier(p1, salt);
+  localStorage.setItem('kalia-account', JSON.stringify(acc));
+  await forgetPassword();
+  $('fgCode').value = ''; $('fgPass').value = ''; $('fgPass2').value = '';
+  showPanel('formLogin');
+  $('authSub').textContent = 'Connecte-toi à ton espace.';
+  $('lUser').value = acc.user;
+  $('lPass').value = '';
+  authErr('Mot de passe changé. Tes données sont conservées. Connecte-toi avec le nouveau mot de passe.');
+};
+$('btnWipe').onclick = async () => {
+  if (!confirm('Effacer toutes les données de ce téléphone (compte, journal, pesées, sommeil) ? Cette action est définitive.')) return;
+  await wipeAll();
+};
+
+// Effacement complet de ce téléphone
+async function wipeAll() {
   await pushDisable();
   ['kalia', 'kalia-account', 'kalia-session', 'kalia-bk', 'kalia-rem-sent', 'kalia-sleep-lead', 'kalia-sleep-wake',
    'kalia-push-id', 'kalia-push-on', 'kalia-push-sig'].forEach(k => localStorage.removeItem(k));
+  await forgetPassword();
   db = {};
   location.reload();
+}
+
+// Profil : code de secours
+function renderRc() {
+  const acc = getAccount();
+  if (!acc || !$('rcInfo')) return;
+  $('rcInfo').textContent = acc.rhash
+    ? 'Un code de secours est enregistré sur ce téléphone. Crée-en un nouveau si tu l’as perdu : l’ancien ne marchera plus.'
+    : 'Aucun code de secours pour ce compte. Crées-en un pour pouvoir changer ton mot de passe sans perdre tes données.';
+}
+$('btnMakeRc').onclick = async () => {
+  const acc = getAccount();
+  if (!acc) return;
+  if (!(await checkPass($('rcPass').value))) { $('rcNew').textContent = 'Mot de passe incorrect.'; return; }
+  const code = newRecoveryCode();
+  await setRecovery(acc, code);
+  $('rcPass').value = '';
+  $('rcNew').textContent = 'Nouveau code : ' + code + '. Note-le maintenant, il ne sera plus affiché. L’ancien ne fonctionne plus.';
+  renderRc();
+};
+$('btnForget').onclick = async () => {
+  await forgetPassword();
+  toast('Mot de passe non gardé sur ce téléphone');
 };
 
 // ---------- Démarrage ----------
