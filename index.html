@@ -277,6 +277,7 @@ nav button.on svg{stroke-width:2.4}
         <b id="aFileName">Restaurer une sauvegarde (optionnel)</b>
         <small>Choisis le fichier nutriclic-….json enregistré dans Fichiers</small>
       </label>
+      <label class="ck" style="margin:14px 0 0"><input type="checkbox" id="aOk"><span>J’ai lu et j’accepte la <a href="legal.html" target="_blank" rel="noopener">politique de confidentialité</a>.</span></label>
       <button class="btn" id="btnCreate">Créer mon espace</button>
     </div>
 
@@ -429,6 +430,18 @@ nav button.on svg{stroke-width:2.4}
         </div>
 
         <div class="flist" id="foodList"></div>
+        <button class="btn ghost" id="offBtn" style="margin-top:12px">Chercher dans la base Open Food Facts</button>
+        <div class="flist" id="offList"></div>
+        <div class="msg" id="offMsg">Base ouverte de produits, avec les calories pour 100 g. Vérifie les valeurs de l’emballage si besoin.</div>
+        <div class="pesee" style="margin-top:12px">
+          <input id="barcode" type="text" inputmode="numeric" placeholder="Numéro du code-barres" autocomplete="off">
+          <button class="btn ghost" id="barGo">Chercher</button>
+        </div>
+        <button class="btn ghost" id="scanBtn" style="margin-top:8px">Scanner un code-barres</button>
+        <div id="scanBox" class="hide" style="margin-top:12px">
+          <video id="scanVideo" playsinline muted style="width:100%;border-radius:14px;background:#000"></video>
+          <button class="btn ghost" id="scanStop" style="margin-top:8px">Arrêter le scan</button>
+        </div>
       </div>
 
       <div class="card">
@@ -488,6 +501,22 @@ nav button.on svg{stroke-width:2.4}
           <input id="wkw" type="number" step="0.1" inputmode="decimal" placeholder="Poids en kg">
           <button class="btn" id="addW">Enregistrer</button>
         </div>
+      </div>
+
+      <div class="card">
+        <div class="sh"><h2>Bilan des 7 derniers jours</h2></div>
+        <div class="tiles">
+          <div class="tile"><b id="wkKcal">—</b><span>kcal par jour (jours notés)</span></div>
+          <div class="tile"><b id="wkDays">—</b><span>jours notés</span></div>
+          <div class="tile"><b id="wkWater">—</b><span>eau par jour</span></div>
+          <div class="tile"><b id="wkSleep">—</b><span>sommeil moyen</span></div>
+        </div>
+        <p class="msg" id="wkWeight"></p>
+        <div class="sub">Ajustement conseillé</div>
+        <p class="msg" id="adjMsg" style="margin-top:6px"></p>
+        <button class="btn" id="adjApply">Appliquer cet ajustement</button>
+        <button class="btn ghost" id="adjReset" style="margin-top:10px">Revenir à l’objectif de départ</button>
+        <p class="msg" id="adjNow"></p>
       </div>
 
       <div class="card">
@@ -588,6 +617,7 @@ nav button.on svg{stroke-width:2.4}
             </div>
             <div></div>
           </div>
+          <button class="btn" id="remSave" style="margin-bottom:10px">Enregistrer les rappels d’eau</button>
           <button class="btn ghost" id="remTest">Tester une notification</button>
           <div class="msg" id="remMsg"></div>
         </div>
@@ -619,6 +649,7 @@ nav button.on svg{stroke-width:2.4}
             </div>
             <div></div>
           </div>
+          <button class="btn" id="slPrefSave" style="margin-bottom:10px">Enregistrer les rappels de sommeil</button>
           <div class="msg" id="slMsg"></div>
         </div>
       </details>
@@ -643,6 +674,32 @@ nav button.on svg{stroke-width:2.4}
             <option value="light">Clair</option>
             <option value="dark">Sombre</option>
           </select>
+        </div>
+      </details>
+
+      <details class="sec">
+        <summary>Rappels fiables</summary>
+        <div class="sec-b">
+          <p class="msg" style="margin-top:0">Avec le service de rappels, les notifications d’eau et de sommeil arrivent même quand Nutriclic est fermée. Sur iPhone, ajoute d’abord Nutriclic à l’écran d’accueil.</p>
+          <button class="btn" id="pushOn">Activer les rappels fiables</button>
+          <button class="btn ghost hide" id="pushOff">Désactiver</button>
+          <div class="msg" id="pushMsg"></div>
+        </div>
+      </details>
+
+      <details class="sec">
+        <summary>Vie privée et données</summary>
+        <div class="sec-b">
+          <p class="msg" style="margin-top:0">Tes données sont enregistrées sur ce téléphone. Tu peux en obtenir une copie lisible, ou tout effacer.</p>
+          <button class="btn ghost" id="btnCsv">Exporter mes données (CSV)</button>
+          <div class="msg" id="csvMsg"></div>
+          <div class="sub">Supprimer mes données</div>
+          <p class="msg" style="margin:6px 0 0">Efface le compte, le journal, les pesées, le sommeil et les rappels fiables. Fais une sauvegarde avant si tu veux les retrouver.</p>
+          <label style="margin-top:10px">Tape SUPPRIMER pour confirmer</label>
+          <input id="delConf" autocapitalize="characters" autocomplete="off" placeholder="SUPPRIMER">
+          <button class="btn danger" id="btnDelete">Supprimer mon compte et mes données</button>
+          <div class="msg" id="delMsg"></div>
+          <p class="msg"><a href="legal.html" target="_blank" rel="noopener">Confidentialité et mentions légales</a></p>
         </div>
       </details>
 
@@ -720,6 +777,9 @@ const FOODS = [
 ];
 const PROMPT = `Tu es nutritionniste. Analyse cette photo d'assiette : identifie chaque aliment, estime son poids en grammes et ses calories. Réponds UNIQUEMENT avec un objet JSON, sans texte autour, de la forme {"aliments":[{"nom":"","grammes":0,"kcal":0,"proteines":0,"glucides":0,"lipides":0}],"kcal_total":0,"confiance":"faible|moyenne|elevee"}. Les valeurs sont des estimations.`;
 const ITER = 200000;
+// Rappels fiables : adresse du Worker et clé publique VAPID (voir worker/). Vides = service non activé.
+const PUSH_URL = '';
+const PUSH_PUBLIC_KEY = '';
 const RING = 2 * Math.PI * 52;
 const enc = new TextEncoder(), dec = new TextDecoder();
 
@@ -817,6 +877,7 @@ function enter() {
 $('btnCreate').onclick = async () => {
   const user = $('aUser').value.trim(), pass = $('aPass').value, pass2 = $('aPass2').value;
   const file = $('aFile').files[0];
+  if (!$('aOk').checked) return authErr('Coche la case pour accepter la politique de confidentialité.');
   if (!user) return authErr('Choisis un identifiant.');
   if (pass.length < 6) return authErr('Mot de passe : 6 caractères minimum.');
   if (pass !== pass2) return authErr('Les mots de passe ne correspondent pas.');
@@ -922,10 +983,11 @@ function calc(p) {
   const gain = p.objectif === 'gain';
   const kg = Math.max(0, gain ? p.visee - p.poids : p.poids - p.visee);
   const total = kg * 7700; // ~7 700 kcal par kg (estimation simplifiée)
+  const adj = db.adjust || 0; // ajustement accepté par l’utilisateur (kcal par jour)
   let daily = tdee;
   if (total > 0) {
-    if (gain) daily = tdee + 300;                                    // surplus de 300 kcal/j
-    else daily = Math.max(p.sexe === 'h' ? 1500 : 1200, tdee - 500); // déficit de 500 kcal/j, avec plancher
+    if (gain) daily = tdee + 300 + adj;                                    // surplus de 300 kcal/j
+    else daily = Math.max(p.sexe === 'h' ? 1500 : 1200, tdee - 500 + adj); // déficit de 500 kcal/j, avec plancher
   }
   const diff = total > 0 ? (gain ? daily - tdee : tdee - daily) : 0;
   const days = total === 0 ? 0 : diff > 0 ? Math.ceil(total / diff) : Infinity;
@@ -1365,6 +1427,9 @@ function refresh() {
   renderDkGuide();
   renderDkPick();
   renderSuivi();
+  renderWeekly();
+  renderPush();
+  pushSync();
   renderProfil();
   renderRem();
 }
@@ -1555,7 +1620,7 @@ function checkReminder() {
 }
 
 let remTimer = null;
-function tick() { checkReminder(); checkSleep(); }
+function tick() { if (pushOn()) return; checkReminder(); checkSleep(); }
 function startReminders() {
   clearInterval(remTimer);
   remTimer = null;
@@ -1565,19 +1630,27 @@ function startReminders() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
 
-$('remOn').onchange = async () => {
-  if ($('remOn').checked && 'Notification' in window && Notification.permission !== 'granted') {
-    const r = await Notification.requestPermission();
-    if (r !== 'granted') { saveRem({ on: false }); renderRem(); return; }
-  }
-  if ($('remOn').checked && !('Notification' in window)) { saveRem({ on: false }); renderRem(); return; }
-  saveRem({ on: $('remOn').checked });
-  startReminders();
-  renderRem();
+// Décide si les rappels peuvent être activés. Renvoie { on, note }.
+async function askNotif(want) {
+  if (!want) return { on: false, note: '' };
+  if (!('Notification' in window)) return { on: true, note: 'Ce navigateur n’affiche pas les notifications ici. Sur iPhone : ouvre Nutriclic depuis l’écran d’accueil (iOS 16.4 ou plus récent). Tes réglages sont enregistrés.' };
+  if (Notification.permission === 'granted') return { on: true, note: '' };
+  if (Notification.permission === 'denied') return { on: false, note: 'Notifications bloquées : autorise-les pour Nutriclic dans les réglages du téléphone, puis réessaie.' };
+  const r = await Notification.requestPermission();
+  return r === 'granted' ? { on: true, note: '' } : { on: false, note: 'Notifications non autorisées : les rappels restent désactivés.' };
+}
+$('remSave').onclick = async () => {
+  const every = +$('remEvery').value, from = +$('remFrom').value, to = +$('remTo').value;
+  if (from >= to) { toast('L’heure de fin doit être après l’heure de début'); return; }
+  const a = await askNotif($('remOn').checked);
+  saveRem({ on: a.on, every, from, to });
+  startReminders(); renderRem();
+  if (a.note) $('remMsg').textContent = a.note;
+  toast(a.on ? 'Rappels d’eau enregistrés' : 'Réglages d’eau enregistrés');
 };
-$('remEvery').onchange = () => { saveRem({ every: +$('remEvery').value }); startReminders(); renderRem(); };
-$('remFrom').onchange = () => { saveRem({ from: +$('remFrom').value }); startReminders(); renderRem(); };
-$('remTo').onchange = () => { saveRem({ to: +$('remTo').value }); startReminders(); renderRem(); };
+// Les réglages ne sont enregistrés qu’avec les boutons « Enregistrer » : un simple changement de champ ne doit pas effacer une case cochée.
+
+
 $('remTest').onclick = async () => {
   if (!('Notification' in window)) { renderRem(); return; }
   if (Notification.permission !== 'granted') {
@@ -1655,19 +1728,16 @@ function checkSleep() {
     'Pense à noter ta durée de sommeil dans l’app.');
 }
 
-$('slOn').onchange = async () => {
-  const on = $('slOn').checked;
-  if (on && 'Notification' in window && Notification.permission !== 'granted') {
-    const r = await Notification.requestPermission();
-    if (r !== 'granted') { saveSl({ on: false }); renderSleep(); return; }
-  }
-  saveSl({ on: on && 'Notification' in window });
-  startReminders();
-  renderSleep();
+$('slPrefSave').onclick = async () => {
+  const a = await askNotif($('slOn').checked);
+  saveSl({ on: a.on, wake: $('slWakeIn').value || '07:00', hours: +$('slHoursIn').value, lead: +$('slLead').value });
+  startReminders(); renderSleep();
+  if (a.note) $('slMsg').textContent = a.note;
+  toast(a.on ? 'Rappels de sommeil enregistrés' : 'Réglages de sommeil enregistrés');
 };
-$('slWakeIn').onchange = () => { saveSl({ wake: $('slWakeIn').value || '07:00' }); startReminders(); renderSleep(); };
-$('slHoursIn').onchange = () => { saveSl({ hours: +$('slHoursIn').value }); renderSleep(); };
-$('slLead').onchange = () => { saveSl({ lead: +$('slLead').value }); startReminders(); renderSleep(); };
+
+
+
 $('slSave').onclick = () => {
   const v = +$('slHours').value;
   if (!v || v <= 0 || v > 24) { toast('Indique une durée entre 0 et 24 h'); return; }
@@ -1675,6 +1745,306 @@ $('slSave').onclick = () => {
   db.sleepLog[today()] = Math.round(v * 4) / 4;
   save(); renderSleep();
   toast('Nuit enregistrée');
+};
+
+// ---------- Recherche d’aliments : Open Food Facts ----------
+let offRes = [];
+const offMsg = t => { $('offMsg').textContent = t; };
+function offItem(p) {
+  const n = (p && p.nutriments) || {};
+  let k = n['energy-kcal_100g'];
+  if (k == null && n['energy_100g'] != null) k = n['energy_100g'] / 4.184; // kJ vers kcal
+  if (k == null || !isFinite(+k) || +k < 0) return null;
+  const name = [p.product_name, p.brands].map(s => String(s || '').trim()).filter(Boolean).join(' · ') || 'Produit sans nom';
+  return { name: name.slice(0, 90), kcal: Math.round(+k) };
+}
+function addFood(name, kcal) {
+  let i = FOODS.findIndex(f => f[0] === name);
+  if (i < 0) { FOODS.push([name, kcal]); i = FOODS.length - 1; }
+  return i;
+}
+function renderOff() {
+  $('offList').innerHTML = offRes.map((x, i) =>
+    `<button class="fr" data-o="${i}"><span>${esc(x.name)}</span><small>${x.kcal} kcal / 100 g</small></button>`).join('');
+}
+async function offGet(url) {
+  let res;
+  try { res = await fetch(url); } catch (e) { throw new Error('Recherche impossible : vérifie ta connexion.'); }
+  if (!res.ok) throw new Error('Service indisponible (erreur ' + res.status + ').');
+  return res.json();
+}
+async function offSearch() {
+  const q = $('search').value.trim();
+  if (q.length < 2) { toast('Écris au moins 2 lettres dans la recherche'); return; }
+  offMsg('Recherche en cours…');
+  try {
+    const url = 'https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=15&lc=fr'
+      + '&fields=product_name,brands,code,nutriments&search_terms=' + encodeURIComponent(q);
+    const data = await offGet(url);
+    offRes = (data.products || []).map(p => offItem(p)).filter(Boolean);
+    renderOff();
+    offMsg(offRes.length
+      ? `${offRes.length} produit${pl(offRes.length)} avec calories. Choisis-en un pour indiquer la quantité.`
+      : 'Aucun produit avec calories trouvé. Essaie un autre mot ou la saisie libre.');
+  } catch (e) { offMsg(e.message); }
+}
+async function offBarcode(code) {
+  if (!/^\d{8,14}$/.test(code)) { offMsg('Le code-barres contient 8 à 14 chiffres.'); return; }
+  offMsg('Recherche du produit…');
+  try {
+    const data = await offGet(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,brands,code,nutriments`);
+    const item = data.status === 1 && data.product ? offItem(data.product) : null;
+    if (!item) { offRes = []; renderOff(); offMsg('Produit introuvable ou calories non renseignées. Utilise la saisie libre.'); return; }
+    offRes = [item]; renderOff();
+    offMsg('Produit trouvé. Choisis-le pour indiquer la quantité.');
+  } catch (e) { offMsg(e.message); }
+}
+$('offBtn').onclick = offSearch;
+$('barGo').onclick = () => offBarcode($('barcode').value.trim());
+$('offList').onclick = e => {
+  const b = e.target.closest('button[data-o]');
+  if (!b) return;
+  const x = offRes[+b.dataset.o];
+  pick = addFood(x.name, x.kcal);
+  $('grams').value = 100;
+  renderPicked();
+  $('picked').scrollIntoView({ behavior: 'smooth', block: 'center' });
+};
+
+let scanStream = null, scanTimer = null;
+function stopScan() {
+  clearInterval(scanTimer); scanTimer = null;
+  if (scanStream) scanStream.getTracks().forEach(t => t.stop());
+  scanStream = null;
+  $('scanBox').classList.add('hide');
+}
+$('scanBtn').onclick = async () => {
+  if (!('BarcodeDetector' in window)) { offMsg('Scan indisponible sur ce navigateur : saisis le numéro sous le code-barres.'); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { offMsg('Caméra indisponible ici : saisis le numéro sous le code-barres.'); return; }
+  stopScan();
+  try {
+    const det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
+    scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+    const v = $('scanVideo');
+    v.srcObject = scanStream;
+    await v.play();
+    $('scanBox').classList.remove('hide');
+    offMsg('Place le code-barres devant la caméra.');
+    scanTimer = setInterval(async () => {
+      try {
+        const codes = await det.detect(v);
+        if (codes.length) {
+          const code = codes[0].rawValue;
+          stopScan();
+          $('barcode').value = code;
+          offBarcode(code);
+        }
+      } catch (e) { /* image pas encore prête : nouvel essai */ }
+    }, 400);
+  } catch (e) { stopScan(); offMsg('Caméra inaccessible : autorise-la pour Nutriclic, ou saisis le numéro.'); }
+};
+$('scanStop').onclick = () => { stopScan(); offMsg(''); };
+
+// ---------- Rappels fiables (serveur Web Push) ----------
+// Ce téléphone seulement : l’abonnement et son identifiant ne passent pas par la sauvegarde.
+const pushOn = () => localStorage.getItem('kalia-push-on') === '1';
+function pushId() {
+  let id = localStorage.getItem('kalia-push-id');
+  if (!id) {
+    id = crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2, 12);
+    localStorage.setItem('kalia-push-id', id);
+  }
+  return id;
+}
+function urlB64(s) {
+  const b = atob((s + '='.repeat((4 - s.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(b, c => c.charCodeAt(0));
+}
+function pushSettings() {
+  const r = remS(), s = slS();
+  return {
+    tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris',
+    water: { on: !!r.on, every: r.every, from: r.from, to: r.to, goal: waterGoalMl() },
+    sleep: { on: !!s.on, wake: wakeStr(), hours: sleepHours(), lead: s.lead }
+  };
+}
+function pushState() { return { date: today(), water: waterMl(today()) }; }
+async function pushPost(sub) {
+  const settings = pushSettings(), state = pushState();
+  const res = await fetch(PUSH_URL + '/sync', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ id: pushId(), subscription: sub.toJSON(), settings, state })
+  });
+  if (!res.ok) throw new Error('Le service de rappels a refusé l’enregistrement (erreur ' + res.status + ').');
+  localStorage.setItem('kalia-push-sig', JSON.stringify([settings, state]));
+}
+// Envoie les réglages seulement s’ils ont changé (appelé à chaque affichage)
+async function pushSync() {
+  if (!pushOn() || !PUSH_URL || !('serviceWorker' in navigator)) return;
+  const sig = JSON.stringify([pushSettings(), pushState()]);
+  if (sig === localStorage.getItem('kalia-push-sig')) return;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    if (sub) await pushPost(sub);
+  } catch (e) { /* hors connexion : nouvel essai à la prochaine ouverture */ }
+}
+async function pushEnable() {
+  if (!PUSH_URL || !PUSH_PUBLIC_KEY) throw new Error('Le service de rappels n’est pas encore en ligne.');
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+    throw new Error('Ce navigateur ne permet pas les rappels fiables. Sur iPhone : ajoute Nutriclic à l’écran d’accueil, puis ouvre-la depuis son icône.');
+  }
+  const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+  if (perm !== 'granted') throw new Error('Notifications refusées : autorise-les pour Nutriclic dans les réglages du téléphone.');
+  const reg = await navigator.serviceWorker.ready;
+  const sub = (await reg.pushManager.getSubscription())
+    || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64(PUSH_PUBLIC_KEY) });
+  await pushPost(sub);
+  localStorage.setItem('kalia-push-on', '1');
+}
+async function pushDisable() {
+  localStorage.removeItem('kalia-push-on');
+  localStorage.removeItem('kalia-push-sig');
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    if (PUSH_URL) await fetch(PUSH_URL + '/unsubscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: pushId() }) });
+    if (sub) await sub.unsubscribe();
+  } catch (e) { /* le serveur retirera l’abonnement expiré à son prochain envoi */ }
+}
+function renderPush() {
+  const on = pushOn();
+  $('pushOn').classList.toggle('hide', on);
+  $('pushOff').classList.toggle('hide', !on);
+  if (on) $('pushMsg').textContent = 'Rappels fiables actifs : ils arrivent même application fermée. Les réglages d’eau et de sommeil sont envoyés au service.';
+  else if (PUSH_URL && PUSH_PUBLIC_KEY) $('pushMsg').textContent = 'Non activés : sans ce service, les rappels fonctionnent seulement quand Nutriclic est ouverte ou utilisée récemment.';
+  else $('pushMsg').textContent = 'Service de rappels pas encore en ligne. Les rappels locaux restent disponibles tant que Nutriclic est ouverte.';
+}
+$('pushOn').onclick = async () => {
+  $('pushMsg').textContent = 'Activation en cours…';
+  try { await pushEnable(); toast('Rappels fiables activés'); }
+  catch (e) { $('pushMsg').textContent = e.message; return; }
+  renderPush(); startReminders();
+};
+$('pushOff').onclick = async () => {
+  await pushDisable();
+  renderPush(); startReminders();
+  toast('Rappels fiables désactivés');
+};
+
+// ---------- Bilan de la semaine et ajustement ----------
+let adjPending = 0;
+const avgOf = a => (a.length ? a.reduce((s, v) => s + v, 0) / a.length : null);
+const sortW = (a, b) => (a.d < b.d ? -1 : 1);
+function weightOn(list, d) {
+  let last = null;
+  for (const w of list) if (w.d <= d) last = w;
+  return last;
+}
+// Tendance sur 28 jours : au moins deux pesées espacées de deux semaines
+function weightTrend() {
+  const from = addDays(today(), -28);
+  const w = (db.weights || []).filter(x => x.d >= from && x.d <= today()).sort(sortW);
+  if (w.length < 2) return null;
+  const first = w[0], last = w[w.length - 1];
+  const weeks = (new Date(last.d + 'T12:00') - new Date(first.d + 'T12:00')) / (7 * 864e5);
+  if (weeks < 2) return null;
+  return { first: first.kg, last: last.kg, weeks };
+}
+// Conseil seulement : rien ne change sans que l’utilisateur l’accepte
+function adjustment(p, r) {
+  if (r.kg === 0 || !isFinite(r.days)) return { delta: 0, text: 'Aucun ajustement à proposer pour le moment.' };
+  const trend = weightTrend();
+  if (!trend) return { delta: 0, text: 'Pas encore assez de pesées : il en faut deux, espacées d’au moins deux semaines, sur les 4 dernières semaines.' };
+  const progress = (r.gain ? trend.last - trend.first : trend.first - trend.last) / trend.weeks; // kg par semaine, dans le sens du but
+  const rate = progress / p.poids;
+  if (!r.gain && rate > 0.01) return { delta: 100, text: 'Tu perds plus de 1 % de ton poids par semaine : c’est trop vite. On remonte légèrement les calories, de 100 kcal par jour.' };
+  if (r.gain && rate > 0.005) return { delta: -100, text: 'Tu prends plus de 0,5 % de ton poids par semaine : c’est trop vite. On baisse un peu les calories, de 100 kcal par jour.' };
+  if (progress < 0.5 * r.weekly) return r.gain
+    ? { delta: 150, text: 'Tu prends moins vite que prévu. On ajoute 150 kcal par jour.' }
+    : { delta: -150, text: 'Tu perds moins vite que prévu. On retire 150 kcal par jour.' };
+  return { delta: 0, text: 'Ta courbe suit le plan : inutile de changer tes calories.' };
+}
+function renderWeekly() {
+  const p = db.profile;
+  const days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(today(), -i));
+  const logged = days.filter(d => dayEntries(d).length || dayDrinks(d).length);
+  const kc = avgOf(logged.map(d => dayTotal(d))), wa = avgOf(logged.map(d => waterMl(d)));
+  const sl = avgOf(days.map(d => db.sleepLog && db.sleepLog[d]).filter(v => v != null));
+  $('wkKcal').textContent = kc == null ? '—' : fmt(kc);
+  $('wkDays').textContent = `${logged.length} / 7`;
+  $('wkWater').textContent = wa == null ? '—' : fmtL(wa);
+  $('wkSleep').textContent = sl == null ? '—' : fmtHours(sl);
+
+  const list = (db.weights || []).slice().sort(sortW);
+  const now = weightOn(list, today()), before = weightOn(list, addDays(today(), -7));
+  $('wkWeight').textContent = now && before && now !== before
+    ? `Poids : ${now.kg - before.kg > 0 ? '+' : ''}${(now.kg - before.kg).toFixed(1)} kg par rapport à il y a une semaine environ.`
+    : 'Pèse-toi au moins deux fois à une semaine d’écart pour voir ton évolution.';
+
+  let text = 'Renseigne ton profil pour recevoir un conseil.', delta = 0;
+  if (p) { const a = adjustment(p, calc(p)); text = a.text; delta = a.delta; }
+  adjPending = delta;
+  const waitDays = db.adjustDate ? Math.ceil(14 - (new Date(today()) - new Date(db.adjustDate)) / 864e5) : 0;
+  $('adjMsg').textContent = text;
+  $('adjApply').classList.toggle('hide', !delta || waitDays > 0);
+  $('adjReset').classList.toggle('hide', !db.adjust);
+  $('adjNow').textContent = (db.adjust
+    ? `Ajustement actuel : ${db.adjust > 0 ? '+' : '−'}${Math.abs(db.adjust)} kcal par jour.`
+    : 'Aucun ajustement appliqué : ton objectif est celui de départ.')
+    + (waitDays > 0 ? ` Un nouvel ajustement sera possible dans ${waitDays} jour${pl(waitDays)}.` : '');
+}
+$('adjApply').onclick = () => {
+  if (!adjPending) return;
+  db.adjust = Math.max(-600, Math.min(600, (db.adjust || 0) + adjPending));
+  db.adjustDate = today();
+  save(); refresh();
+  toast('Ajustement appliqué : ' + (db.adjust > 0 ? '+' : '') + db.adjust + ' kcal par jour');
+};
+$('adjReset').onclick = () => {
+  db.adjust = 0; db.adjustDate = null;
+  save(); refresh();
+  toast('Objectif de départ rétabli');
+};
+
+// ---------- Vie privée et données ----------
+const csvCell = v => { const s = String(v ?? ''); return /[";\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+function buildCsv() {
+  const rows = [['date', 'type', 'libelle', 'valeur', 'unite']];
+  Object.keys(db.log || {}).sort().forEach(d => (db.log[d] || []).forEach(e => rows.push([d, 'repas', `${e.meal} : ${e.name}`, e.kcal, 'kcal'])));
+  Object.keys(db.drinks || {}).sort().forEach(d => (db.drinks[d] || []).forEach(e => rows.push([d, 'boisson', e.name, e.ml, 'ml'])));
+  (db.weights || []).slice().sort(sortW).forEach(w => rows.push([w.d, 'poids', 'pesée', w.kg, 'kg']));
+  Object.keys(db.sleepLog || {}).sort().forEach(d => rows.push([d, 'sommeil', 'nuit', db.sleepLog[d], 'h']));
+  return rows.map(r => r.map(csvCell).join(';')).join('\r\n');
+}
+async function saveFile(blob, name, title) {
+  const file = new File([blob], name, { type: blob.type });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title }); return 'shared'; }
+    catch (e) { if (e.name === 'AbortError') return 'cancel'; }
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  return 'downloaded';
+}
+$('btnCsv').onclick = async () => {
+  const acc = getAccount();
+  const blob = new Blob(['\uFEFF' + buildCsv()], { type: 'text/csv;charset=utf-8' });
+  const res = await saveFile(blob, `nutriclic-donnees-${slug(acc && acc.user)}-${today()}.csv`, 'Mes données Nutriclic');
+  $('csvMsg').textContent = res === 'cancel' ? '' : 'Fichier CSV prêt, enregistré ou partagé. Il s’ouvre avec Excel, Numbers ou Google Sheets.';
+};
+$('btnDelete').onclick = async () => {
+  if ($('delConf').value.trim().toUpperCase() !== 'SUPPRIMER') { $('delMsg').textContent = 'Tape SUPPRIMER pour confirmer.'; return; }
+  if (!confirm('Effacer définitivement ce compte et toutes ses données sur ce téléphone ?')) return;
+  $('delMsg').textContent = 'Suppression en cours…';
+  await pushDisable();
+  ['kalia', 'kalia-account', 'kalia-session', 'kalia-bk', 'kalia-rem-sent', 'kalia-sleep-lead', 'kalia-sleep-wake',
+   'kalia-push-id', 'kalia-push-on', 'kalia-push-sig'].forEach(k => localStorage.removeItem(k));
+  db = {};
+  location.reload();
 };
 
 // ---------- Démarrage ----------

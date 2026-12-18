@@ -1,0 +1,24 @@
+# Configuration du Worker de rappels Nutriclic.
+# Remplace les valeurs marquées REMPLACER avant de déployer (npx wrangler deploy).
+
+name = "nutriclic-push"
+main = "push-worker.js"
+compatibility_date = "2025-01-01"
+
+# Rappels vérifiés toutes les 5 minutes
+[triggers]
+crons = ["*/5 * * * *"]
+
+# Stockage des abonnements : crée-le avec « npx wrangler kv namespace create SUBS »
+[[kv_namespaces]]
+binding = "SUBS"
+id = "REMPLACER_PAR_ID_KV"
+
+[vars]
+# Seule cette origine peut appeler le Worker (le site GitHub Pages)
+ALLOWED_ORIGIN = "https://zaary07.github.io"
+# Clé publique VAPID (générée par generate-vapid.mjs, la même que dans index.html)
+VAPID_PUBLIC = "REMPLACER_PAR_LA_CLE_PUBLIQUE"
+# Adresse de contact demandée par les services push
+VAPID_SUB = "mailto:REMPLACER@exemple.com"
+# La clé privée n'est PAS ici : elle se met en secret avec « npx wrangler secret put VAPID_JWK »
