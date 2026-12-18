@@ -1,4 +1,4 @@
-const CACHE = 'nutriclic-v7';
+const CACHE = 'nutriclic-v9';
 const ASSETS = ['./', './index.html', './legal.html', './manifest.webmanifest',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
@@ -13,10 +13,21 @@ self.addEventListener('activate', e => {
   self.clients.claim();
 });
 
-// Cache d'abord (hors-ligne), réseau ensuite. Les appels API externes ne sont pas mis en cache.
+// Pages : réseau d'abord, pour qu'une mise à jour arrive dès l'ouverture (hors-ligne : copie en cache).
+// Autres fichiers du même site : cache d'abord. Les appels API externes ne sont pas mis en cache.
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  if (new URL(e.request.url).origin !== self.location.origin) return;
+  const url = new URL(e.request.url);
+  if (url.origin !== self.location.origin) return;
+  const isPage = e.request.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('index.html');
+  if (isPage) {
+    e.respondWith(fetch(e.request).then(res => {
+      const copy = res.clone();
+      caches.open(CACHE).then(c => c.put(e.request, copy));
+      return res;
+    }).catch(() => caches.match(e.request).then(hit => hit || caches.match('./index.html'))));
+    return;
+  }
   e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request)
     .then(res => {
       const copy = res.clone();

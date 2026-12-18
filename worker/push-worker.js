@@ -155,6 +155,77 @@ async function runDue(env, now) {
   } while (cursor);
 }
 
+// ---------- Adresse de récupération et codes de réinitialisation ----------
+// Le Worker ne garde que l’adresse (en clair, pour pouvoir écrire) et un condensé du jeton du téléphone.
+// Le mot de passe, lui, n’est jamais envoyé : il reste sur le téléphone.
+const HttpErr = (status, message) => Object.assign(new Error(message), { status });
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const normUser = u => String(u || '').trim().toLowerCase();
+async function sha256hex(s) {
+  const d = await crypto.subtle.digest('SHA-256', enc.encode(s));
+  return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function codeHash(env, user, code) { return sha256hex((env.RESET_SALT || '') + '|' + user + '|' + code); }
+async function sendMail(env, to, subject, text) {
+  const r = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: env.MAIL_FROM, to: [to], subject, text })
+  });
+  if (!r.ok) throw HttpErr(502, 'envoi du courriel impossible');
+}
+async function accountRoute(path, body, env) {
+  const user = normUser(body.username);
+  if (!user || user.length > 40) throw HttpErr(400, 'identifiant');
+  const hash = await sha256hex(user);
+  const key = 'acct:' + hash, rkey = 'reset:' + hash;
+  const read = async k => JSON.parse((await env.SUBS.get(k)) || 'null');
+
+  if (path === '/account/email') {
+    const email = String(body.email || '').trim().toLowerCase();
+    const token = String(body.token || '');
+    if (!EMAIL_RE.test(email) || email.length > 120) throw HttpErr(400, 'adresse email invalide');
+    if (token.length < 20 || token.length > 100) throw HttpErr(400, 'jeton invalide');
+    const tokenHash = await sha256hex(token);
+    const rec = await read(key);
+    if (rec && rec.tokenHash !== tokenHash) throw HttpErr(403, 'ce compte est rattaché à un autre téléphone');
+    await env.SUBS.put(key, JSON.stringify({ email, tokenHash, updated: Date.now() }));
+    return { ok: true };
+  }
+  if (path === '/account/delete') {
+    const rec = await read(key);
+    if (rec && rec.tokenHash !== await sha256hex(String(body.token || ''))) throw HttpErr(403, 'jeton incorrect');
+    await env.SUBS.delete(key);
+    await env.SUBS.delete(rkey);
+    return { ok: true };
+  }
+  if (path === '/reset/start') {
+    const rec = await read(key);
+    if (!rec) return { ok: true }; // même réponse : on ne révèle pas quels comptes existent
+    const prev = await read(rkey);
+    if (prev && Date.now() - prev.sent < 60000) return { ok: true }; // une demande par minute
+    const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+    await env.SUBS.put(rkey, JSON.stringify({ hash: await codeHash(env, hash, code), tries: 0, exp: Date.now() + 15 * 60000, sent: Date.now() }), { expirationTtl: 1200 });
+    await sendMail(env, rec.email, 'Nutriclic : code de réinitialisation',
+      `Ton code de réinitialisation est : ${code}\n\nIl est valable 15 minutes. Si tu n’as rien demandé, ignore ce message.`);
+    return { ok: true };
+  }
+  if (path === '/reset/verify') {
+    const rec = await read(rkey);
+    const code = String(body.code || '').replace(/\D/g, '');
+    if (!rec || rec.exp < Date.now()) throw HttpErr(400, 'code expiré : demande un nouveau code');
+    if (rec.tries >= 5) throw HttpErr(429, 'trop d’essais : demande un nouveau code');
+    if ((await codeHash(env, hash, code)) !== rec.hash) {
+      rec.tries += 1;
+      await env.SUBS.put(rkey, JSON.stringify(rec), { expirationTtl: 1200 });
+      throw HttpErr(400, 'code incorrect');
+    }
+    await env.SUBS.delete(rkey); // code à usage unique
+    return { ok: true };
+  }
+  throw HttpErr(404, 'introuvable');
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get('Origin') || '';
@@ -174,6 +245,11 @@ export default {
 
     let body;
     try { body = await request.json(); } catch (e) { return json({ error: 'json' }, 400); }
+    const route = new URL(request.url).pathname;
+    if (route.startsWith('/account/') || route.startsWith('/reset/')) {
+      try { return json(await accountRoute(route, body, env)); }
+      catch (e) { return json({ error: e.status ? e.message : 'erreur interne' }, e.status || 500); }
+    }
     const id = String(body.id || '');
     if (!/^[A-Za-z0-9-]{8,64}$/.test(id)) return json({ error: 'identifiant' }, 400);
 

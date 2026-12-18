@@ -271,6 +271,8 @@ nav button.on svg{stroke-width:2.4}
       <input id="aPass" type="password" autocomplete="new-password">
       <label>Confirmer le mot de passe</label>
       <input id="aPass2" type="password" autocomplete="new-password">
+      <label>Adresse email (pour réinitialiser ton mot de passe)</label>
+      <input id="aMail" type="email" autocomplete="email" autocapitalize="none" spellcheck="false">
       <label class="drop" for="aFile" style="margin:14px 0 0">
         <input type="file" id="aFile" accept=".json,application/json" class="sr">
         <div class="dic"><svg viewBox="0 0 24 24"><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/><path d="M12 3v12M7 8l5-5 5 5"/></svg></div>
@@ -293,17 +295,17 @@ nav button.on svg{stroke-width:2.4}
 
     <form id="formForgot" class="hide" autocomplete="off">
       <p class="msg" id="fgIntro" style="margin-top:0"></p>
-      <div id="fgCodeBlock">
-        <label>Identifiant</label>
-        <input id="fgUser" name="username" autocomplete="username" autocapitalize="none" spellcheck="false">
-        <label>Code de secours</label>
-        <input id="fgCode" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX">
-        <label>Nouveau mot de passe (6 caractères minimum)</label>
-        <input id="fgPass" type="password" autocomplete="new-password">
-        <label>Confirmer le nouveau mot de passe</label>
-        <input id="fgPass2" type="password" autocomplete="new-password">
-        <button class="btn" id="btnReset" type="submit">Changer le mot de passe</button>
-      </div>
+      <label>Identifiant</label>
+      <input id="fgUser" name="username" autocomplete="username" autocapitalize="none" spellcheck="false">
+      <button class="btn ghost hide" id="btnSendCode" type="button" style="margin-top:4px">Recevoir un code par email</button>
+      <div class="msg" id="fgInfo"></div>
+      <label>Code reçu par email, ou code de secours</label>
+      <input id="fgCode" autocapitalize="characters" autocomplete="one-time-code" spellcheck="false" placeholder="123456 ou XXXX-XXXX-XXXX-XXXX">
+      <label>Nouveau mot de passe (6 caractères minimum)</label>
+      <input id="fgPass" type="password" autocomplete="new-password">
+      <label>Confirmer le nouveau mot de passe</label>
+      <input id="fgPass2" type="password" autocomplete="new-password">
+      <button class="btn" id="btnReset" type="submit">Changer le mot de passe</button>
       <div id="fgWipeBlock" class="hide">
         <button class="btn danger" id="btnWipe" type="button">Réinitialiser ce téléphone</button>
         <div class="msg">Efface le compte et toutes les données de ce téléphone.</div>
@@ -734,19 +736,24 @@ nav button.on svg{stroke-width:2.4}
       </details>
 
       <details class="sec">
-        <summary>Mot de passe et code de secours</summary>
+        <summary>Mot de passe et récupération</summary>
         <div class="sec-b">
           <p class="msg" style="margin-top:0" id="rcInfo"></p>
+          <label>Adresse email de récupération</label>
+          <input id="rcMail" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="ton@email.fr">
           <label>Mot de passe actuel</label>
           <input id="rcPass" type="password" autocomplete="current-password">
-          <button class="btn" id="btnMakeRc">Créer un nouveau code de secours</button>
+          <button class="btn" id="btnSaveMail">Enregistrer l’adresse</button>
+          <div class="msg" id="mailMsg"></div>
+          <button class="btn ghost" id="btnMakeRc" style="margin-top:14px">Créer un nouveau code de secours</button>
           <div class="msg" id="rcNew"></div>
           <button class="btn ghost" id="btnForget" style="margin-top:14px">Ne plus garder mon mot de passe sur ce téléphone</button>
-          <div class="msg">Le code de secours remplace l’ancien. Il sert seulement à changer le mot de passe. Une sauvegarde faite avant un changement s’ouvre avec l’ancien mot de passe.</div>
+          <div class="msg">Le code reçu par email, ou le code de secours, permet de changer le mot de passe sans perdre tes données. Une sauvegarde faite avant un changement s’ouvre avec l’ancien mot de passe.</div>
         </div>
       </details>
 
       <details class="sec">
+        <summary>Compte et sauvegarde</summary>      <details class="sec">
         <summary>Compte et sauvegarde</summary>
         <div class="sec-b">
           <p class="msg" style="margin-top:0">Connecté en tant que <b id="who" style="color:var(--ink)"></b>.</p>
@@ -926,20 +933,23 @@ function enter() {
 
 $('btnCreate').onclick = async () => {
   const user = $('aUser').value.trim(), pass = $('aPass').value, pass2 = $('aPass2').value;
+  const mail = $('aMail').value.trim().toLowerCase();
   const file = $('aFile').files[0];
   if (!$('aOk').checked) return authErr('Coche la case pour accepter la politique de confidentialité.');
   if (!user) return authErr('Choisis un identifiant.');
+  if (!EMAIL_OK(mail)) return authErr('Indique une adresse email valide : elle sert à réinitialiser ton mot de passe.');
   if (pass.length < 6) return authErr('Mot de passe : 6 caractères minimum.');
   if (pass !== pass2) return authErr('Les mots de passe ne correspondent pas.');
   authErr('Création…');
   try {
     if (file) db = await readBackup(file, pass);
     const salt = rnd(16);
-    const acc = { user, salt: b64(salt), hash: await verifier(pass, salt) };
+    const acc = { user, salt: b64(salt), hash: await verifier(pass, salt), email: mail, emailOn: false };
     localStorage.setItem('kalia-account', JSON.stringify(acc));
     const code = newRecoveryCode();
     await setRecovery(acc, code);
-    try { await rememberPassword(pass); } catch (err) { /* navigateur sans stockage : pas de mémorisation */ }
+    if (PUSH_URL) { try { await registerMail(acc, mail); } catch (err) { /* enregistrée plus tard depuis le profil */ } }
+    try { await rememberPassword(pass); } catch (err) { /* sans stockage : pas de mémorisation */ }
     localStorage.setItem('kalia-session', user);
     save();
     showRecovery(code, user);
@@ -947,8 +957,6 @@ $('btnCreate').onclick = async () => {
     authErr(file ? 'Sauvegarde illisible, ou mot de passe différent de celui de la sauvegarde.' : 'Création impossible : ' + e.message);
   }
 };
-
-
 
 $('btnLogout').onclick = () => { localStorage.removeItem('kalia-session'); showAuth(); };
 $('aFile').onchange = e => { const f = e.target.files[0]; $('aFileName').textContent = f ? f.name : 'Restaurer une sauvegarde (optionnel)'; };
@@ -2185,33 +2193,60 @@ $('btnForgot').onclick = () => {
   $('authSub').textContent = 'Mot de passe oublié';
   $('fgUser').value = acc ? acc.user : '';
   $('fgCode').value = ''; $('fgPass').value = ''; $('fgPass2').value = '';
-  const hasRc = !!(acc && acc.rhash);
-  $('fgCodeBlock').classList.toggle('hide', !hasRc);
-  $('fgWipeBlock').classList.toggle('hide', hasRc);
-  $('fgIntro').textContent = hasRc
-    ? 'Entre le code de secours noté à la création du compte. Tes données restent sur ce téléphone.'
-    : 'Aucun code de secours n’a été créé pour ce compte. Sans lui, le mot de passe ne peut pas être retrouvé. Tu peux réinitialiser ce téléphone, ce qui efface les données.';
+  $('fgInfo').textContent = '';
+  const canMail = !!(acc && acc.emailOn && PUSH_URL);
+  const canCode = !!(acc && acc.rhash);
+  $('btnSendCode').classList.toggle('hide', !canMail);
+  $('fgWipeBlock').classList.toggle('hide', canMail || canCode);
+  $('fgIntro').textContent = canMail
+    ? 'Demande un code : il t’est envoyé par email. Tes données restent sur ce téléphone.'
+    : canCode
+      ? 'Entre ton code de secours. Tes données restent sur ce téléphone.'
+      : 'Aucune adresse de récupération ni code de secours pour ce compte. Sans eux, le mot de passe ne peut pas être retrouvé : tu peux réinitialiser ce téléphone, ce qui efface les données.';
   authErr('');
 };
 $('btnBackLogin').onclick = () => showAuth();
+$('btnSendCode').onclick = async () => {
+  const acc = getAccount();
+  if (!acc || $('fgUser').value.trim() !== acc.user) return authErr('Identifiant inconnu sur ce téléphone.');
+  authErr(''); $('fgInfo').textContent = 'Envoi en cours…';
+  try {
+    const res = await fetch(PUSH_URL + '/reset/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: acc.user }) });
+    if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || 'Envoi impossible (erreur ' + res.status + ').'); }
+    $('fgInfo').textContent = 'Si cette adresse est bien enregistrée, un code à 6 chiffres vient de t’être envoyé. Il est valable 15 minutes (pense aux courriers indésirables).';
+  } catch (err) {
+    $('fgInfo').textContent = '';
+    authErr(err instanceof TypeError ? 'Envoi impossible : vérifie ta connexion.' : err.message);
+  }
+};
 $('formForgot').onsubmit = async e => {
   e.preventDefault();
   const acc = getAccount();
-  if (!acc || !acc.rhash) return authErr('Aucun code de secours pour ce compte.');
+  if (!acc) return showAuth();
   if ($('fgUser').value.trim() !== acc.user) return authErr('Identifiant inconnu sur ce téléphone.');
-  const code = normCode($('fgCode').value);
-  if (code.length !== 16) return authErr('Le code de secours compte 16 caractères.');
+  const raw = $('fgCode').value.trim();
   const p1 = $('fgPass').value, p2 = $('fgPass2').value;
   if (p1.length < 6) return authErr('Nouveau mot de passe : 6 caractères minimum.');
   if (p1 !== p2) return authErr('Les mots de passe ne correspondent pas.');
   authErr('Vérification…');
-  if ((await verifier(code, unb64(acc.rsalt))) !== acc.rhash) return authErr('Code de secours incorrect.');
+  if (/^\d{6}$/.test(raw)) {
+    if (!PUSH_URL) return authErr('Le service de récupération n’est pas encore en ligne.');
+    try {
+      const res = await fetch(PUSH_URL + '/reset/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: acc.user, code: raw }) });
+      if (!res.ok) { const d = await res.json().catch(() => ({})); return authErr(d.error || 'Code incorrect.'); }
+    } catch (err) { return authErr('Vérification impossible : vérifie ta connexion.'); }
+  } else if (acc.rhash && normCode(raw).length === 16) {
+    if ((await verifier(normCode(raw), unb64(acc.rsalt))) !== acc.rhash) return authErr('Code de secours incorrect.');
+  } else {
+    return authErr('Entre le code à 6 chiffres reçu par email, ou ton code de secours.');
+  }
+  // Identité prouvée : le nouveau mot de passe est enregistré sur ce téléphone
   const salt = rnd(16);
   acc.salt = b64(salt);
   acc.hash = await verifier(p1, salt);
   localStorage.setItem('kalia-account', JSON.stringify(acc));
   await forgetPassword();
-  $('fgCode').value = ''; $('fgPass').value = ''; $('fgPass2').value = '';
+  $('fgCode').value = ''; $('fgPass').value = ''; $('fgPass2').value = ''; $('fgInfo').textContent = '';
   showPanel('formLogin');
   $('authSub').textContent = 'Connecte-toi à ton espace.';
   $('lUser').value = acc.user;
@@ -2225,6 +2260,11 @@ $('btnWipe').onclick = async () => {
 
 // Effacement complet de ce téléphone
 async function wipeAll() {
+  const acc = getAccount();
+  if (acc && acc.mtoken && PUSH_URL) {
+    try { await fetch(PUSH_URL + '/account/delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: acc.user, token: acc.mtoken }) }); }
+    catch (e) { /* hors connexion : l’adresse restera sur le service */ }
+  }
   await pushDisable();
   ['kalia', 'kalia-account', 'kalia-session', 'kalia-bk', 'kalia-rem-sent', 'kalia-sleep-lead', 'kalia-sleep-wake',
    'kalia-push-id', 'kalia-push-on', 'kalia-push-sig'].forEach(k => localStorage.removeItem(k));
@@ -2234,13 +2274,37 @@ async function wipeAll() {
 }
 
 // Profil : code de secours
+const EMAIL_OK = s => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
+const tokenNew = () => b64(rnd(24)).replace(/[+/=]/g, c => ({ '+': '-', '/': '_', '=': '' }[c]));
+// Enregistre l’adresse sur le service ; le jeton reste sur ce téléphone
+async function registerMail(acc, mail) {
+  if (!PUSH_URL) throw new Error('Le service de récupération n’est pas encore en ligne.');
+  if (!acc.mtoken) acc.mtoken = tokenNew();
+  const res = await fetch(PUSH_URL + '/account/email', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: acc.user, email: mail, token: acc.mtoken }) });
+  if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || 'Enregistrement impossible (erreur ' + res.status + ').'); }
+  acc.email = mail; acc.emailOn = true;
+  localStorage.setItem('kalia-account', JSON.stringify(acc));
+}
 function renderRc() {
   const acc = getAccount();
   if (!acc || !$('rcInfo')) return;
-  $('rcInfo').textContent = acc.rhash
-    ? 'Un code de secours est enregistré sur ce téléphone. Crée-en un nouveau si tu l’as perdu : l’ancien ne marchera plus.'
-    : 'Aucun code de secours pour ce compte. Crées-en un pour pouvoir changer ton mot de passe sans perdre tes données.';
+  $('rcInfo').textContent = (acc.emailOn ? 'Adresse de récupération enregistrée. ' : 'Aucune adresse de récupération enregistrée sur le service. ')
+    + (acc.rhash ? 'Un code de secours existe sur ce téléphone.' : 'Pas de code de secours.');
+  $('rcMail').placeholder = acc.email || 'ton@email.fr';
 }
+$('btnSaveMail').onclick = async () => {
+  const acc = getAccount();
+  if (!acc) return;
+  const mail = $('rcMail').value.trim().toLowerCase();
+  if (!EMAIL_OK(mail)) { $('mailMsg').textContent = 'Adresse email invalide.'; return; }
+  if (!(await checkPass($('rcPass').value))) { $('mailMsg').textContent = 'Mot de passe incorrect.'; return; }
+  try {
+    await registerMail(acc, mail);
+    $('rcPass').value = ''; $('rcMail').value = '';
+    $('mailMsg').textContent = 'Adresse enregistrée : tu pourras recevoir un code par email.';
+  } catch (err) { $('mailMsg').textContent = err instanceof TypeError ? 'Enregistrement impossible : vérifie ta connexion.' : err.message; }
+  renderRc();
+};
 $('btnMakeRc').onclick = async () => {
   const acc = getAccount();
   if (!acc) return;

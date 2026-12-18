@@ -22,3 +22,9 @@ VAPID_PUBLIC = "REMPLACER_PAR_LA_CLE_PUBLIQUE"
 # Adresse de contact demandée par les services push
 VAPID_SUB = "mailto:REMPLACER@exemple.com"
 # La clé privée n'est PAS ici : elle se met en secret avec « npx wrangler secret put VAPID_JWK »
+# Récupération du mot de passe par email (Resend) :
+# - MAIL_FROM : expéditeur sur un domaine vérifié chez Resend, ex. « Nutriclic <no-reply@tondomaine.fr> »
+MAIL_FROM = "REMPLACER Nutriclic <no-reply@exemple.com>"
+# - Secrets à créer (jamais dans ce fichier) :
+#   npx wrangler secret put RESEND_API_KEY   (clé API Resend)
+#   npx wrangler secret put RESET_SALT       (longue chaîne aléatoire, 32 caractères ou plus)
