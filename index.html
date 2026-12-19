@@ -441,10 +441,10 @@ nav button.on svg{stroke-width:2.4}
           <input type="file" id="photo" accept="image/*" capture="environment" class="sr">
           <div class="dic"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></div>
           <b>Prendre ou choisir une photo</b>
-          <small>L'estimation prend quelques secondes</small>
+          <small>Les calories sont estimées et ajoutées au repas</small>
           <img id="prev" class="photo-prev hide" alt="Aperçu de l'assiette">
         </label>
-        <button class="btn" id="analyze" disabled>Estimer les calories</button>
+        <button class="btn hide" id="analyze" disabled>Estimer les calories</button>
         <div id="photoRes"></div>
       </div>
 
@@ -709,18 +709,6 @@ nav button.on svg{stroke-width:2.4}
       </details>
 
       <details class="sec">
-        <summary>Analyse photo</summary>
-        <div class="sec-b">
-          <label style="margin-top:0">Adresse du service d'analyse</label>
-          <input id="svcurl" type="url" placeholder="https://nutriclic-photo.ton-compte.workers.dev">
-          <label>Ou clé API Anthropic (ce téléphone seulement)</label>
-          <input id="apikey" type="password" placeholder="sk-ant-…">
-          <button class="btn ghost" id="saveKey">Enregistrer</button>
-          <div class="msg">Sur un téléphone sans Claude, l'adresse du service suffit : la clé reste sur le serveur.</div>
-        </div>
-      </details>
-
-      <details class="sec">
         <summary>Apparence</summary>
         <div class="sec-b">
           <select id="theme">
@@ -848,7 +836,8 @@ const FOODS = [
   ['Croissant', 406], ['Pizza margherita', 266], ['Huile d\'olive', 884], ['Beurre', 717],
   ['Flocons d\'avoine (cru)', 370], ['Miel', 304]
 ];
-const PROMPT = `Tu es nutritionniste. Analyse cette photo d'assiette : identifie chaque aliment, estime son poids en grammes et ses calories. Réponds UNIQUEMENT avec un objet JSON, sans texte autour, de la forme {"aliments":[{"nom":"","grammes":0,"kcal":0,"proteines":0,"glucides":0,"lipides":0}],"kcal_total":0,"confiance":"faible|moyenne|elevee"}. Les valeurs sont des estimations.`;
+// Service d'analyse photo (worker/photo-worker.js), rempli après déploiement
+const PHOTO_URL = '';
 const ITER = 200000;
 // Rappels fiables : adresse du Worker et clé publique VAPID (voir worker/). Vides = service non activé.
 const PUSH_URL = '';
@@ -948,8 +937,6 @@ function enter() {
   $('who').textContent = getAccount().user;
   if (db.profile) fillProfile(db.profile); else setGoal('perte');
   $('theme').value = db.theme || 'auto';
-  $('svcurl').value = db.serviceUrl || '';
-  $('apikey').value = db.apiKey || '';
   applyTheme();
   show('accueil');
 }
@@ -1020,8 +1007,6 @@ $('btnRestore').onclick = async () => {
     save();
     fillProfile(db.profile || {});
     $('theme').value = db.theme || 'auto';
-    $('svcurl').value = db.serviceUrl || '';
-    $('apikey').value = db.apiKey || '';
     applyTheme();
     refresh();
     $('rsMsg').textContent = 'Sauvegarde restaurée.';
@@ -1091,6 +1076,7 @@ function addEntry(name, kcal, meal, detail) {
   db.log[curDay] = dayEntries(curDay).concat(e);
   save(); refresh();
   toast(`Ajouté à ${meal.toLowerCase()} · ${fmt(kcal)} kcal`);
+  return { day: curDay, id: e.id, meal };
 }
 
 // ---------- Accueil ----------
@@ -1355,13 +1341,14 @@ $('photo').onchange = async e => {
   $('prev').classList.remove('hide');
   $('analyze').disabled = false;
   $('photoRes').innerHTML = '';
+  runAnalyze();
 };
 
 function photoFallback(msg) {
   $('photoRes').innerHTML = `
     <div class="warn">${esc(msg)}</div>
     <div class="row">
-      <div><label>Calories (kcal)</label><input id="pk" type="number" placeholder="650"></div>
+      <div><label>Calories (kcal)</label><input id="pk" type="number" placeholder="kcal"></div>
       <div></div>
     </div>
     <button class="btn ghost" id="pAdd">Ajouter au repas</button>`;
@@ -1373,9 +1360,9 @@ function photoFallback(msg) {
   };
 }
 
-function showPhoto(d) {
+function showPhoto(d, ref, total) {
   const items = d.aliments || [];
-  const total = Math.round(+d.kcal_total || items.reduce((s, a) => s + (+a.kcal || 0), 0));
+  const line = k => `Ajouté automatiquement à ${esc(ref.meal.toLowerCase())} : ${fmt(k)} kcal`;
   $('photoRes').innerHTML = `
     <div style="margin-top:14px">
       ${items.map(a => `
@@ -1385,55 +1372,71 @@ function showPhoto(d) {
         </div>`).join('')}
     </div>
     <p class="msg">Confiance : ${esc(d.confiance || 'moyenne')}. Estimation indicative.</p>
+    <p class="msg" id="phLine" style="color:var(--accent);font-weight:700;font-size:14px">${line(total)}</p>
+    ${d.remaining != null ? `<p class="msg">Analyses restantes aujourd’hui : ${Math.max(0, +d.remaining || 0)}</p>` : ''}
     <div class="row" style="margin-top:4px">
-      <div><label>Total (kcal)</label><input id="pk" type="number" value="${total}"></div>
+      <div><label>Corriger le total (kcal)</label><input id="pk" type="number" value="${total}"></div>
       <div></div>
     </div>
-    <button class="btn" id="pAdd">Ajouter au repas</button>`;
-  $('pAdd').onclick = () => {
-    const names = items.map(a => a.nom).join(', ') || 'Assiette';
-    addEntry('Photo : ' + names, +$('pk').value || 0, mealSel);
+    <button class="btn ghost" id="pFix">Mettre à jour le total</button>
+    <button class="btn ghost" id="pUndo">Retirer de la journée</button>`;
+  $('pFix').onclick = () => {
+    const k = Math.round(+$('pk').value) || 0;
+    if (!k) { toast('Indique les calories'); return; }
+    const e = dayEntries(ref.day).find(x => x.id === ref.id);
+    if (!e) { toast('Déjà retiré de la journée'); return; }
+    e.kcal = k;
+    save(); refresh();
+    $('phLine').textContent = line(k);
+    toast('Total mis à jour');
+  };
+  $('pUndo').onclick = () => {
+    db.log[ref.day] = dayEntries(ref.day).filter(x => x.id !== ref.id);
+    save(); refresh();
     $('photoRes').innerHTML = '';
-    photo = null; $('prev').classList.add('hide'); $('analyze').disabled = true;
+    toast('Retiré de la journée');
   };
 }
 
-$('analyze').onclick = async () => {
-  if (!db.serviceUrl && !db.apiKey) {
-    photoFallback("Ajoute l'adresse du service d'analyse dans Profil pour une estimation automatique.");
+// Identifiant anonyme de l'appareil : sert seulement à limiter le nombre d'analyses par jour
+function deviceId() {
+  let id = localStorage.getItem('kalia-dev');
+  if (!id) { id = tokenNew(); localStorage.setItem('kalia-dev', id); }
+  return id;
+}
+
+async function runAnalyze() {
+  if (!photo) return;
+  if (!PHOTO_URL) {
+    photoFallback("L'estimation automatique n'est pas encore disponible. Indique les calories à la main.");
     return;
   }
   $('analyze').disabled = true;
   $('photoRes').innerHTML = '<p class="msg" style="text-align:center;margin-top:14px">Analyse de l\'assiette en cours…</p>';
   try {
-    const r = await fetch(db.serviceUrl || 'https://api.anthropic.com/v1/messages', {
+    const r = await fetch(PHOTO_URL, {
       method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        'x-api-key': db.apiKey,
-        'anthropic-version': '2023-06-01',
-        'anthropic-dangerous-direct-browser-access': 'true'
-      },
-      body: JSON.stringify({
-        model: 'claude-haiku-5-5',
-        max_tokens: 1000,
-        messages: [{ role: 'user', content: [
-          { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: photo.split(',')[1] } },
-          { type: 'text', text: PROMPT }
-        ] }]
-      })
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ device: deviceId(), image: photo.split(',')[1] })
     });
-    if (!r.ok) throw new Error('erreur ' + r.status);
-    const j = await r.json();
-    const txt = j.content.filter(b => b.type === 'text').map(b => b.text).join('');
-    const d = JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1));
-    showPhoto(d);
+    const d = await r.json().catch(() => null);
+    if (r.status === 429) { photoFallback("Tu as utilisé tes analyses gratuites d'aujourd'hui. Indique les calories à la main, ou reviens demain."); return; }
+    if (!r.ok || !d) { photoFallback("L'analyse n'a pas abouti pour le moment. Indique les calories à la main, ou réessaie plus tard."); return; }
+    const total = Math.round(+d.kcal_total || 0);
+    if (!total) { photoFallback("Je n'ai pas pu estimer les calories de cette photo. Indique-les à la main."); return; }
+    const items = d.aliments || [];
+    const ref = addEntry('Photo : ' + (items.map(a => a.nom).join(', ') || 'Assiette'), total, mealSel);
+    photo = null; $('prev').classList.add('hide');
+    showPhoto(d, ref, total);
   } catch (err) {
-    photoFallback('Analyse impossible (' + err.message + '). Vérifie le service et la connexion.');
+    photoFallback(err instanceof TypeError
+      ? "Pas de connexion : l'analyse n'a pas pu se faire. Indique les calories à la main."
+      : "L'analyse n'a pas abouti. Indique les calories à la main.");
   } finally {
     $('analyze').disabled = !photo;
   }
-};
+}
+$('analyze').onclick = runAnalyze;
 
 // ---------- Profil ----------
 const PROFILE_KEYS = ['prenom', 'nom', 'naissance', 'sexe', 'taille', 'poids', 'visee', 'activite'];
@@ -1487,13 +1490,6 @@ $('saveProfile').onclick = () => {
   save(); refresh();
   toast('Profil enregistré');
   show('suivi');
-};
-
-$('saveKey').onclick = () => {
-  db.serviceUrl = $('svcurl').value.trim();
-  db.apiKey = $('apikey').value.trim();
-  save();
-  toast('Réglages photo enregistrés');
 };
 
 // ---------- Suivi ----------
@@ -2386,7 +2382,7 @@ async function wipeAll() {
   }
   await pushDisable();
   ['kalia', 'kalia-account', 'kalia-session', 'kalia-bk', 'kalia-rem-sent', 'kalia-sleep-lead', 'kalia-sleep-wake',
-   'kalia-push-id', 'kalia-push-on', 'kalia-push-sig'].forEach(k => localStorage.removeItem(k));
+   'kalia-push-id', 'kalia-push-on', 'kalia-push-sig', 'kalia-dev'].forEach(k => localStorage.removeItem(k));
   await forgetPassword();
   db = {};
   location.reload();

@@ -1,0 +1,17 @@
+# Configuration du service d'analyse photo de Nutriclic.
+# Il garde la clé Anthropic sur le serveur : les utilisateurs n'ont rien à configurer.
+# Déploiement : npx wrangler deploy -c photo-wrangler.toml (depuis le dossier worker)
+
+name = "nutriclic-photo"
+main = "photo-worker.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+# Seule cette origine (le site GitHub Pages) peut appeler le service
+ALLOWED_ORIGIN = "https://zaary07.github.io"
+# Analyses gratuites par appareil et par jour. 0 = pas de limite (phase de test, aucun compteur gardé).
+# Pour activer la limite plus tard : mets "10", puis ajoute la base de compteurs :
+#   npx wrangler kv namespace create QUOTA   puis [[kv_namespaces]] avec binding = "QUOTA" et l'identifiant obtenu
+DAILY_LIMIT = "0"
+# La clé n'est PAS ici. Elle se met en secret :
+#   npx wrangler secret put ANTHROPIC_API_KEY
