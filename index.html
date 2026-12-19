@@ -444,7 +444,7 @@ nav button.on svg{stroke-width:2.4}
           <small>Les calories sont estimées et ajoutées au repas</small>
           <img id="prev" class="photo-prev hide" alt="Aperçu de l'assiette">
         </label>
-        <button class="btn hide" id="analyze" disabled>Estimer les calories</button>
+        <button class="btn ghost" id="plateOpen">Composer une assiette sans photo</button>
         <div id="photoRes"></div>
       </div>
 
@@ -836,8 +836,108 @@ const FOODS = [
   ['Croissant', 406], ['Pizza margherita', 266], ['Huile d\'olive', 884], ['Beurre', 717],
   ['Flocons d\'avoine (cru)', 370], ['Miel', 304]
 ];
-// Service d'analyse photo (worker/photo-worker.js), rempli après déploiement
-const PHOTO_URL = '';
+// Reconnaissance d'aliments sur le téléphone : aucun serveur, aucune clé. La photo ne quitte pas l'appareil.
+const FOOD_LIBS = [
+  'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js',
+  'https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js'
+];
+// Catalogue : [nom, cuisine, kcal pour 100 g, portion typique en g]. Valeurs indicatives.
+const CATALOG = [
+  ['Riz blanc cuit', 'Base', 130, 180], ['Pâtes cuites', 'Base', 158, 180],
+  ['Pommes de terre cuites', 'Base', 87, 200], ['Purée de pommes de terre', 'Base', 100, 200],
+  ['Frites', 'Base', 312, 150], ['Pain blanc', 'Base', 265, 60],
+  ['Poulet (blanc, cuit)', 'Base', 165, 120], ['Bœuf haché (cuit)', 'Base', 250, 120],
+  ['Poisson blanc (cuit)', 'Base', 105, 140], ['Saumon (cuit)', 'Base', 206, 130],
+  ['Œuf (au plat ou dur)', 'Base', 155, 100], ['Salade verte', 'Base', 15, 80],
+  ['Haricots verts (cuits)', 'Base', 31, 100], ['Brocoli (cuit)', 'Base', 35, 150],
+  ['Chou-fleur (cuit)', 'Base', 25, 150], ['Champignons', 'Base', 22, 100],
+  ['Concombre', 'Base', 15, 100], ['Poivron', 'Base', 31, 120],
+  ['Banane', 'Base', 89, 120], ['Pomme', 'Base', 52, 150],
+  ['Soupe', 'Base', 60, 300], ['Bouillon', 'Base', 15, 300],
+  ['Courge spaghetti (cuite)', 'Base', 31, 200],
+  ['Baguette', 'France', 265, 60], ['Croissant', 'France', 406, 60],
+  ['Quiche lorraine', 'France', 330, 150], ['Croque-monsieur', 'France', 280, 150],
+  ['Crêpe nature', 'France', 170, 80], ['Gratin dauphinois', 'France', 150, 200],
+  ['Ratatouille', 'France', 60, 150], ['Blanquette de veau', 'France', 120, 250],
+  ['Pot-au-feu (bœuf)', 'France', 110, 300], ['Emmental', 'France', 380, 30],
+  ['Tourte', 'France', 260, 250], ['Potée ou ragoût', 'France', 90, 350],
+  ['Naan', 'Inde / Pakistan', 290, 90], ['Chapati / roti', 'Inde / Pakistan', 265, 40],
+  ['Dal (lentilles)', 'Inde / Pakistan', 110, 250], ['Chana masala (pois chiches)', 'Inde / Pakistan', 130, 250],
+  ['Samosa', 'Inde / Pakistan', 260, 80], ['Pakora', 'Inde / Pakistan', 250, 80],
+  ['Raita (yaourt concombre)', 'Inde / Pakistan', 60, 100], ['Riz basmati (cuit)', 'Inde / Pakistan', 130, 180],
+  ['Biryani (poulet)', 'Inde / Pakistan', 160, 350], ['Korma (poulet)', 'Inde / Pakistan', 170, 300],
+  ['Tikka masala (poulet)', 'Inde / Pakistan', 150, 300], ['Palak paneer', 'Inde / Pakistan', 170, 250],
+  ['Dosa', 'Inde / Pakistan', 170, 150], ['Idli', 'Inde / Pakistan', 130, 100],
+  ['Butter chicken', 'Inde', 160, 300],
+  ['Nihari (bœuf)', 'Pakistan', 180, 300], ['Karahi (poulet)', 'Pakistan', 150, 300],
+  ['Sushi (maki saumon)', 'Japon', 150, 150], ['Ramen (bouillon et nouilles)', 'Japon', 90, 500],
+  ['Tempura', 'Japon', 240, 120], ['Poulet teriyaki', 'Japon', 170, 150],
+  ['Gyoza (poêlés)', 'Japon', 230, 120], ['Soupe miso', 'Japon', 40, 250], ['Onigiri', 'Japon', 170, 100],
+  ['Riz cantonais (sauté)', 'Chine', 160, 250], ['Nouilles sautées', 'Chine', 150, 250],
+  ['Poulet aigre-doux', 'Chine', 200, 250], ['Bœuf sauté aux oignons', 'Chine', 150, 250],
+  ['Raviolis vapeur (dim sum)', 'Chine', 190, 120], ['Nems (rouleaux frits)', 'Chine', 240, 120],
+  ['Rouleau de printemps frais', 'Chine', 90, 120], ['Soupe wonton', 'Chine', 50, 300],
+  ['Tofu sauté', 'Chine', 130, 150],
+  ['Pizza margherita', 'Italie', 266, 250], ['Pâtes bolognaise', 'Italie', 140, 300],
+  ['Carbonara', 'Italie', 170, 300], ['Lasagnes', 'Italie', 140, 300],
+  ['Burrito', 'Mexique', 200, 250], ['Tacos (bœuf)', 'Mexique', 220, 200], ['Guacamole', 'Mexique', 150, 80],
+  ['Kebab (sandwich)', 'Moyen-Orient', 230, 250], ['Houmous', 'Moyen-Orient', 170, 60],
+  ['Taboulé', 'Moyen-Orient', 120, 150], ['Falafel', 'Moyen-Orient', 330, 100],
+  ['Hamburger', 'USA', 250, 200], ['Hot-dog', 'USA', 290, 150], ['Bretzel', 'USA', 380, 80],
+  ['Bagel', 'USA', 250, 90], ['Glace (2 boules)', 'USA', 207, 100], ['Salade césar', 'USA', 150, 250],
+  ['Pain de viande', 'USA', 230, 150], ['Dessert crémeux', 'USA', 200, 150],
+  // Pakistan (plats propres au Pakistan)
+  ['Haleem', 'Pakistan', 140, 300], ['Chapli kebab', 'Pakistan', 230, 100], ['Seekh kebab', 'Pakistan', 230, 100],
+  ['Poulet tikka', 'Pakistan', 150, 150], ['Aloo gosht (agneau et pommes de terre)', 'Pakistan', 140, 300],
+  ['Saag gosht (épinards et agneau)', 'Pakistan', 130, 300], ['Roghan josh (agneau)', 'Pakistan', 160, 300],
+  ['Kofta (boulettes)', 'Pakistan', 200, 200], ['Pulao (riz épicé)', 'Pakistan', 150, 200],
+  ['Paratha', 'Pakistan', 300, 60], ['Aloo paratha', 'Pakistan', 270, 90], ['Puri (pain frit)', 'Pakistan', 350, 40],
+  ['Halwa puri (petit-déjeuner)', 'Pakistan', 330, 200], ['Kheer (riz au lait)', 'Pakistan', 120, 150],
+  // Inde / Pakistan (communs)
+  ['Dal makhani', 'Inde / Pakistan', 140, 250], ['Gulab jamun', 'Inde / Pakistan', 330, 60],
+  ['Lassi (yaourt boisson)', 'Inde / Pakistan', 90, 250], ['Chai (thé au lait épicé)', 'Inde / Pakistan', 40, 200],
+  // Japon
+  ['Nigiri (saumon)', 'Japon', 150, 80], ['Sashimi (saumon)', 'Japon', 150, 100], ['Sashimi (thon)', 'Japon', 130, 100],
+  ['Udon (bouillon)', 'Japon', 75, 450], ['Soba (nouilles froides)', 'Japon', 110, 200],
+  ['Tonkatsu (porc pané)', 'Japon', 250, 150], ['Gyudon (bœuf et riz)', 'Japon', 140, 350],
+  ['Oyakodon (poulet, œuf, riz)', 'Japon', 120, 350], ['Yakitori (brochettes de poulet)', 'Japon', 200, 120],
+  ['Okonomiyaki', 'Japon', 200, 200], ['Yakisoba', 'Japon', 150, 250],
+  ['Takoyaki (boulettes de poulpe)', 'Japon', 170, 120], ['Karaage (poulet frit)', 'Japon', 230, 120],
+  ['Tamagoyaki (omelette roulée)', 'Japon', 150, 80], ['Edamame', 'Japon', 120, 100],
+  ['Natto', 'Japon', 200, 50], ['Mochi', 'Japon', 230, 50], ['Dorayaki', 'Japon', 300, 80],
+  // Italie
+  ['Pizza reine', 'Italie', 260, 250], ['Pizza 4 fromages', 'Italie', 300, 250],
+  ['Pâtes amatriciana', 'Italie', 160, 300], ['Pâtes au pesto', 'Italie', 170, 300],
+  ['Risotto aux champignons', 'Italie', 150, 300], ['Gnocchi (sauce tomate)', 'Italie', 130, 300],
+  ['Ravioli (ricotta, épinards)', 'Italie', 180, 250], ['Osso buco', 'Italie', 160, 300],
+  ['Escalope milanaise', 'Italie', 230, 200], ['Aubergines parmigiana', 'Italie', 150, 250],
+  ['Salade caprese', 'Italie', 180, 150], ['Bruschetta', 'Italie', 180, 80], ['Minestrone', 'Italie', 50, 350],
+  ['Arancini', 'Italie', 200, 120], ['Focaccia', 'Italie', 300, 100],
+  ['Tiramisu', 'Italie', 280, 120], ['Panna cotta', 'Italie', 300, 120],
+  // France
+  ['Pain au chocolat', 'France', 400, 70], ['Croque-madame', 'France', 300, 180],
+  ['Steak frites', 'France', 210, 350], ['Bœuf bourguignon', 'France', 150, 300], ['Coq au vin', 'France', 130, 300],
+  ['Hachis parmentier', 'France', 130, 350], ['Soupe gratinée (oignons)', 'France', 80, 350],
+  ['Salade niçoise', 'France', 110, 250], ['Tartiflette', 'France', 200, 350], ['Galette complète', 'France', 180, 300],
+  ['Crêpe sucrée', 'France', 230, 80], ['Cordon bleu', 'France', 280, 150], ['Sole meunière', 'France', 110, 150],
+  ['Confit de canard', 'France', 300, 150], ['Cassoulet', 'France', 130, 400], ['Crème brûlée', 'France', 300, 120],
+  ['Mousse au chocolat', 'France', 250, 100], ['Tarte aux pommes', 'France', 240, 120],
+  ['Omelette (2 œufs)', 'France', 150, 120], ['Raclette (fromage et pommes de terre)', 'France', 230, 350],
+  ['Bouillabaisse', 'France', 70, 400], ['Rillettes', 'France', 450, 30],
+];
+// Suggestion de la photo : catégorie reconnue (anglais, ImageNet) -> plat du catalogue
+const MODEL_MAP = [
+  ['cheeseburger', 'Hamburger'], ['hotdog', 'Hot-dog'], ['pizza', 'Pizza margherita'], ['burrito', 'Burrito'],
+  ['carbonara', 'Carbonara'], ['spaghetti squash', 'Courge spaghetti (cuite)'], ['mashed potato', 'Purée de pommes de terre'],
+  ['meat loaf', 'Pain de viande'], ['potpie', 'Tourte'], ['hot pot', 'Potée ou ragoût'], ['consomme', 'Bouillon'],
+  ['soup bowl', 'Soupe'], ['trifle', 'Dessert crémeux'], ['ice cream', 'Glace (2 boules)'], ['pretzel', 'Bretzel'],
+  ['bagel', 'Bagel'], ['french loaf', 'Baguette'], ['guacamole', 'Guacamole'], ['banana', 'Banane'],
+  ['granny smith', 'Pomme'], ['broccoli', 'Brocoli (cuit)'], ['cauliflower', 'Chou-fleur (cuit)'],
+  ['cucumber', 'Concombre'], ['bell pepper', 'Poivron'], ['mushroom', 'Champignons']
+];
+const CUIS = [['Toutes', 'Toutes les cuisines'], ['France', 'France'], ['Inde', 'Inde'], ['Pakistan', 'Pakistan'],
+  ['Japon', 'Japon'], ['Chine', 'Chine'], ['Italie', 'Italie'], ['Mexique', 'Mexique'],
+  ['Moyen-Orient', 'Moyen-Orient'], ['USA', 'USA et autres'], ['Base', 'Aliments de base']];
 const ITER = 200000;
 // Rappels fiables : adresse du Worker et clé publique VAPID (voir worker/). Vides = service non activé.
 const PUSH_URL = '';
@@ -1339,104 +1439,134 @@ $('photo').onchange = async e => {
   photo = c.toDataURL('image/jpeg', 0.85);
   $('prev').src = photo;
   $('prev').classList.remove('hide');
-  $('analyze').disabled = false;
   $('photoRes').innerHTML = '';
   runAnalyze();
 };
 
-function photoFallback(msg) {
-  $('photoRes').innerHTML = `
-    <div class="warn">${esc(msg)}</div>
-    <div class="row">
-      <div><label>Calories (kcal)</label><input id="pk" type="number" placeholder="kcal"></div>
-      <div></div>
-    </div>
-    <button class="btn ghost" id="pAdd">Ajouter au repas</button>`;
-  $('pAdd').onclick = () => {
-    const k = +$('pk').value;
-    if (!k) { toast('Indique les calories'); return; }
-    addEntry('Assiette (photo)', k, mealSel);
-    $('photoRes').innerHTML = '';
-  };
+let foodModel = null;
+function loadScript(src) {
+  return new Promise((ok, ko) => {
+    const el = document.createElement('script');
+    el.src = src; el.onload = ok; el.onerror = () => ko(new Error('chargement'));
+    document.head.appendChild(el);
+  });
 }
+async function getFoodModel() {
+  if (foodModel) return foodModel;
+  if (!window.mobilenet) {
+    if (!window.tf) await loadScript(FOOD_LIBS[0]);
+    await loadScript(FOOD_LIBS[1]);
+  }
+  foodModel = await window.mobilenet.load({ version: 2, alpha: 1.0 });
+  return foodModel;
+}
+// Suggestion : seulement si la catégorie est connue du catalogue et assez probable
+function matchModel(preds) {
+  for (const p of preds) {
+    if (p.probability < 0.15) continue;
+    const label = p.className.toLowerCase();
+    const row = MODEL_MAP.find(r => label.includes(r[0]));
+    const x = row && CATALOG.find(c => c[0] === row[1]);
+    if (x) return { name: x[0], per100: x[2], grams: x[3] };
+  }
+  return null;
+}
+const fold = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-function showPhoto(d, ref, total) {
-  const items = d.aliments || [];
-  const line = k => `Ajouté automatiquement à ${esc(ref.meal.toLowerCase())} : ${fmt(k)} kcal`;
+// Assiette en cours : plusieurs aliments, chacun avec ses grammes
+let plate = [];
+const plateTotal = () => plate.reduce((t, i) => t + Math.round(i.per100 * i.grams / 100), 0);
+
+function renderComposer(note) {
   $('photoRes').innerHTML = `
-    <div style="margin-top:14px">
-      ${items.map(a => `
-        <div class="it">
-          <div class="n"><b>${esc(a.nom)}</b><small style="color:var(--mut);font-size:12px">${esc(a.grammes ?? '?')} g · P ${esc(a.proteines ?? 0)} g · G ${esc(a.glucides ?? 0)} g · L ${esc(a.lipides ?? 0)} g</small></div>
-          <div class="k">${fmt(a.kcal)} kcal</div>
-        </div>`).join('')}
-    </div>
-    <p class="msg">Confiance : ${esc(d.confiance || 'moyenne')}. Estimation indicative.</p>
-    <p class="msg" id="phLine" style="color:var(--accent);font-weight:700;font-size:14px">${line(total)}</p>
-    ${d.remaining != null ? `<p class="msg">Analyses restantes aujourd’hui : ${Math.max(0, +d.remaining || 0)}</p>` : ''}
-    <div class="row" style="margin-top:4px">
-      <div><label>Corriger le total (kcal)</label><input id="pk" type="number" value="${total}"></div>
-      <div></div>
-    </div>
-    <button class="btn ghost" id="pFix">Mettre à jour le total</button>
-    <button class="btn ghost" id="pUndo">Retirer de la journée</button>`;
-  $('pFix').onclick = () => {
-    const k = Math.round(+$('pk').value) || 0;
-    if (!k) { toast('Indique les calories'); return; }
-    const e = dayEntries(ref.day).find(x => x.id === ref.id);
-    if (!e) { toast('Déjà retiré de la journée'); return; }
-    e.kcal = k;
-    save(); refresh();
-    $('phLine').textContent = line(k);
-    toast('Total mis à jour');
-  };
+    <p class="msg" id="plateNote" style="margin-top:12px">${esc(note)}</p>
+    <input id="plateQ" placeholder="Cherche un aliment : riz, poulet, naan, sushi…" autocomplete="off" style="margin-top:8px">
+    <select id="plateCuis" style="margin-top:6px">${CUIS.map(c => `<option value="${c[0]}">${c[1]}</option>`).join('')}</select>
+    <div id="plateList"></div>
+    <div id="plateSel" style="margin-top:10px"></div>
+    <div id="plateTot" style="font-weight:700;margin-top:6px"></div>
+    <button class="btn" id="plateAdd" style="margin-top:8px">Ajouter l'assiette au repas</button>
+    <button class="btn ghost" id="plateClear">Vider l'assiette</button>`;
+  $('plateQ').oninput = drawList;
+  $('plateCuis').onchange = drawList;
+  $('plateAdd').onclick = addPlate;
+  $('plateClear').onclick = () => { plate = []; drawSel(); drawList(); };
+  drawSel(); drawList();
+}
+function drawList() {
+  const typed = $('plateQ').value.trim();
+  const q = fold(typed), c = $('plateCuis').value;
+  const hits = CATALOG.filter(x => (c === 'Toutes' || x[1].includes(c)) && (!q || fold(x[0]).includes(q))).slice(0, 40);
+  $('plateList').innerHTML = hits.length
+    ? hits.map(x => `<button class="btn ghost plateHit" style="margin-top:4px" data-n="${esc(x[0])}">${esc(x[0])} · ${x[2]} kcal/100 g</button>`).join('')
+    : (typed ? `<button class="btn ghost plateHit" style="margin-top:4px" data-custom="1">Ajouter « ${esc(typed)} » (kcal à la main)</button>` : '');
+  document.querySelectorAll('.plateHit').forEach(b => b.onclick = () => {
+    if (b.dataset.custom) plate.push({ name: typed, per100: 0, grams: 100, custom: true });
+    else { const x = CATALOG.find(y => y[0] === b.dataset.n); plate.push({ name: x[0], per100: x[2], grams: x[3] }); }
+    $('plateQ').value = '';
+    drawList(); drawSel();
+  });
+}
+function drawSel() {
+  $('plateSel').innerHTML = plate.map((i, n) => `
+    <div class="it">
+      <div class="n"><b>${esc(i.name)}</b>${i.custom
+        ? `<small><input class="pk100" data-i="${n}" type="number" value="${i.per100 || ''}" placeholder="kcal" style="width:90px"> kcal / 100 g</small>`
+        : `<small>${i.per100} kcal / 100 g</small>`}</div>
+      <input class="pg" data-i="${n}" type="number" inputmode="numeric" value="${i.grams}" style="width:80px"> <small>g</small>
+      <button class="btn ghost pdel" data-i="${n}" style="width:auto;padding:4px 12px">×</button>
+    </div>`).join('');
+  document.querySelectorAll('.pg').forEach(el => el.oninput = () => { plate[+el.dataset.i].grams = +el.value || 0; drawTot(); });
+  document.querySelectorAll('.pk100').forEach(el => el.oninput = () => { plate[+el.dataset.i].per100 = +el.value || 0; drawTot(); });
+  document.querySelectorAll('.pdel').forEach(el => el.onclick = () => { plate.splice(+el.dataset.i, 1); drawSel(); });
+  drawTot();
+}
+function drawTot() {
+  $('plateTot').textContent = plate.length ? "Total de l'assiette : " + fmt(plateTotal()) + ' kcal' : '';
+}
+function addPlate() {
+  if (!plate.length) { toast('Ajoute au moins un aliment'); return; }
+  const total = plateTotal();
+  if (!total) { toast('Indique les grammes et les kcal'); return; }
+  const items = plate.map(i => ({ ...i }));
+  const ref = addEntry('Assiette : ' + items.map(i => i.name).join(', '), total, mealSel,
+    items.map(i => `${i.name} ${i.grams} g`).join(' · '));
+  plate = []; photo = null; $('prev').classList.add('hide');
+  $('photoRes').innerHTML = `
+    <p class="msg" id="phLine" style="color:var(--accent);font-weight:700;font-size:14px;margin-top:14px">Ajouté à ${esc(mealSel.toLowerCase())} : ${fmt(total)} kcal</p>
+    <button class="btn ghost" id="pUndo">Retirer de la journée</button>
+    <button class="btn ghost" id="pNew">Nouvelle assiette</button>`;
   $('pUndo').onclick = () => {
     db.log[ref.day] = dayEntries(ref.day).filter(x => x.id !== ref.id);
     save(); refresh();
-    $('photoRes').innerHTML = '';
-    toast('Retiré de la journée');
+    plate = items;
+    renderComposer("Retiré de la journée. Tu peux corriger l'assiette ci-dessous.");
   };
+  $('pNew').onclick = () => renderComposer('Cherche les aliments de la prochaine assiette, ou prends une photo.');
 }
-
-// Identifiant anonyme de l'appareil : sert seulement à limiter le nombre d'analyses par jour
-function deviceId() {
-  let id = localStorage.getItem('kalia-dev');
-  if (!id) { id = tokenNew(); localStorage.setItem('kalia-dev', id); }
-  return id;
-}
-
 async function runAnalyze() {
   if (!photo) return;
-  if (!PHOTO_URL) {
-    photoFallback("L'estimation automatique n'est pas encore disponible. Indique les calories à la main.");
-    return;
-  }
-  $('analyze').disabled = true;
-  $('photoRes').innerHTML = '<p class="msg" style="text-align:center;margin-top:14px">Analyse de l\'assiette en cours…</p>';
+  const job = photo;
+  renderComposer('Analyse de la photo en cours… tu peux déjà chercher les aliments.');
+  let note;
   try {
-    const r = await fetch(PHOTO_URL, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ device: deviceId(), image: photo.split(',')[1] })
-    });
-    const d = await r.json().catch(() => null);
-    if (r.status === 429) { photoFallback("Tu as utilisé tes analyses gratuites d'aujourd'hui. Indique les calories à la main, ou reviens demain."); return; }
-    if (!r.ok || !d) { photoFallback("L'analyse n'a pas abouti pour le moment. Indique les calories à la main, ou réessaie plus tard."); return; }
-    const total = Math.round(+d.kcal_total || 0);
-    if (!total) { photoFallback("Je n'ai pas pu estimer les calories de cette photo. Indique-les à la main."); return; }
-    const items = d.aliments || [];
-    const ref = addEntry('Photo : ' + (items.map(a => a.nom).join(', ') || 'Assiette'), total, mealSel);
-    photo = null; $('prev').classList.add('hide');
-    showPhoto(d, ref, total);
+    const model = await getFoodModel();
+    const img = new Image();
+    img.src = job;
+    await img.decode();
+    const item = matchModel(await model.classify(img, 5));
+    if (!item) note = "Je n'ai pas reconnu l'aliment sur la photo. Cherche chaque aliment ci-dessous.";
+    else if (!plate.length) { plate.push(item); note = 'Reconnu sur la photo : ' + item.name + '. Vérifie la quantité.'; }
+    else note = 'La photo ressemble à « ' + item.name + ' ». Ajoute-le si besoin.';
   } catch (err) {
-    photoFallback(err instanceof TypeError
-      ? "Pas de connexion : l'analyse n'a pas pu se faire. Indique les calories à la main."
-      : "L'analyse n'a pas abouti. Indique les calories à la main.");
-  } finally {
-    $('analyze').disabled = !photo;
+    note = "La reconnaissance automatique n'est pas disponible sur ce téléphone. Cherche chaque aliment ci-dessous.";
   }
+  if (photo !== job) return;
+  if ($('plateNote')) $('plateNote').textContent = note; else renderComposer(note);
+  drawSel(); drawList();
 }
-$('analyze').onclick = runAnalyze;
+$('plateOpen').onclick = () => renderComposer('Cherche chaque aliment ci-dessous, ou prends une photo pour une suggestion.');
+
 
 // ---------- Profil ----------
 const PROFILE_KEYS = ['prenom', 'nom', 'naissance', 'sexe', 'taille', 'poids', 'visee', 'activite'];
