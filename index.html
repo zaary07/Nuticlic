@@ -444,6 +444,7 @@ nav button.on svg{stroke-width:2.4}
           <small>Les calories sont estimées et ajoutées au repas</small>
           <img id="prev" class="photo-prev hide" alt="Aperçu de l'assiette">
         </label>
+        <p class="msg" id="iaHint"></p>
         <button class="btn ghost" id="plateOpen">Composer une assiette sans photo</button>
         <div id="photoRes"></div>
       </div>
@@ -640,6 +641,26 @@ nav button.on svg{stroke-width:2.4}
             </div>
           </div>
           <button class="btn" id="saveProfile">Enregistrer</button>
+        </div>
+      </details>
+
+      <details class="sec" id="iaSec">
+        <summary>Photo : IA en ligne gratuite</summary>
+        <div class="sec-b">
+          <p class="msg" style="margin-top:0" id="iaState" role="status"></p>
+          <div id="iaOff">
+            <p class="msg">Plus précise sur les assiettes mélangées, et elle estime les grammes. Il faut une clé gratuite Groq, sans carte bancaire :</p>
+            <ol class="msg" style="padding-left:20px">
+              <li>Ouvre <a class="link" style="display:inline" href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a> et crée un compte.</li>
+              <li>Touche « Create API Key », puis copie la clé (elle commence par gsk_).</li>
+              <li>Colle-la ici.</li>
+            </ol>
+            <label for="iaKey">Clé Groq</label>
+            <input id="iaKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="gsk_…">
+            <p class="msg">En activant, tu acceptes que tes photos d’assiette soient envoyées à Groq (États-Unis) pour être analysées. Rien d’autre n’est envoyé : ni ton nom, ni ton poids, ni ton journal. Pour rester gratuit, n’ajoute pas de moyen de paiement sur ton compte Groq.</p>
+            <button class="btn" id="iaSave">Activer</button>
+          </div>
+          <button class="btn ghost hide" id="iaStop">Désactiver et effacer la clé</button>
         </div>
       </details>
 
@@ -1538,6 +1559,7 @@ function recoBonus() {
   return out;
 }
 function noteChoix(name) {
+  if (!plateItem(name)) return; // plat nommé par l'IA, hors catalogue
   db.platsChoisis = db.platsChoisis || {};
   db.platsChoisis[name] = (db.platsChoisis[name] || 0) + 1;
   save();
@@ -1547,6 +1569,87 @@ function plateItem(name) {
   const x = CATALOG.find(y => y[0] === name);
   return x && { name: x[0], per100: x[2], grams: x[3] };
 }
+
+// ---------- IA en ligne (facultative) : Groq, offre gratuite, avec la clé de la personne ----------
+// La clé reste sur ce téléphone : ni dans le code, ni dans les sauvegardes.
+const IA_CLE = 'nutriclic-ia-cle', IA_URL = 'https://api.groq.com/openai/v1', IA_MODELE = 'qwen/qwen3.8-27b';
+const IA_CONSIGNE = `Tu es nutritionniste. Identifie tous les aliments et plats visibles sur la photo d'un repas.
+- Un élément par plat ou accompagnement distinct (riz, curry, salade, pain, œufs, sauce, boisson…). Ne découpe pas un plat cuisiné en ingrédients : un biryani ou une omelette garnie est un seul élément.
+- Nom courant en français, avec la garniture visible. Cuisine pakistanaise fréquente : garde les noms usuels (biryani, karahi, nihari, daal, saag, chapati, naan…).
+- "grammes" : quantité visible dans l'assiette, estimée d'après la taille de l'assiette et des couverts.
+- "kcal_100g" : valeur du plat tel que servi, huile et sauce comprises.
+- "autres" : deux autres plats possibles si tu hésites, sinon une liste vide.
+- N'invente rien. Sans nourriture sur la photo, réponds {"plats":[]}.
+Réponds uniquement en JSON : {"plats":[{"nom":"","grammes":0,"kcal_100g":0,"autres":[{"nom":"","kcal_100g":0}]}]}`;
+const iaCle = () => { try { return localStorage.getItem(IA_CLE) || ''; } catch (e) { return ''; } };
+
+async function iaAppel(chemin, cle, corps, ms) {
+  const stop = new AbortController(), t = setTimeout(() => stop.abort(), ms);
+  try {
+    const res = await fetch(IA_URL + chemin, {
+      method: corps ? 'POST' : 'GET', signal: stop.signal,
+      headers: Object.assign({ authorization: 'Bearer ' + cle }, corps && { 'content-type': 'application/json' }),
+      body: corps && JSON.stringify(corps)
+    });
+    if (!res.ok) { const e = new Error('ia ' + res.status); e.code = res.status; throw e; }
+    return await res.json();
+  } finally { clearTimeout(t); }
+}
+function iaPlats(texte) {
+  const brut = JSON.parse(texte.slice(texte.indexOf('{'), texte.lastIndexOf('}') + 1)).plats;
+  if (!Array.isArray(brut)) throw new Error('ia format');
+  const borne = (v, max) => Math.min(max, Math.max(0, Math.round(+v) || 0));
+  const plat = p => p && { name: String(p.nom || '').trim().slice(0, 60), per100: borne(p.kcal_100g, 900) };
+  const bon = p => p && p.name && p.per100;
+  return brut.slice(0, 8).map(p => {
+    const it = plat(p);
+    if (it) {
+      it.grams = borne(p.grammes, 2000) || 100;
+      it.autres = (Array.isArray(p.autres) ? p.autres : []).map(plat).filter(a => bon(a) && a.name !== it.name).slice(0, 3);
+    }
+    return it;
+  }).filter(bon);
+}
+async function iaAnalyse(canvas) {
+  const rep = await iaAppel('/chat/completions', iaCle(), {
+    model: IA_MODELE, temperature: 0.2, max_completion_tokens: 1200, reasoning_effort: 'none',
+    response_format: { type: 'json_object' },
+    messages: [{ role: 'user', content: [
+      { type: 'text', text: IA_CONSIGNE },
+      { type: 'image_url', image_url: { url: canvas.toDataURL('image/jpeg', 0.85) } }
+    ] }]
+  }, 30000);
+  return iaPlats(rep.choices[0].message.content);
+}
+function iaRaison(err) {
+  if (err.code === 401 || err.code === 403) return 'La clé de l’IA en ligne est refusée : vérifie-la dans Profil.';
+  if (err.code === 429) return 'Limite gratuite de l’IA en ligne atteinte pour le moment.';
+  return 'IA en ligne injoignable.';
+}
+function renderIa() {
+  const on = !!iaCle();
+  $('iaState').textContent = on
+    ? 'Activée. Tes photos d’assiette sont analysées par l’IA en ligne. Hors connexion, le téléphone prend le relais.'
+    : 'Désactivée. Tes photos sont analysées sur ton téléphone.';
+  $('iaOff').classList.toggle('hide', on);
+  $('iaStop').classList.toggle('hide', !on);
+  $('iaHint').textContent = on ? 'Analyse par l’IA en ligne.' : 'Analyse sur ton téléphone. Pour plus de précision, active l’IA gratuite dans Profil.';
+}
+$('iaSave').onclick = async () => {
+  const cle = $('iaKey').value.trim();
+  if (!/^gsk_\w{20,}$/.test(cle)) { toast('La clé doit commencer par gsk_'); return; }
+  $('iaSave').disabled = true;
+  try {
+    await iaAppel('/models', cle, null, 15000);
+    localStorage.setItem(IA_CLE, cle);
+    $('iaKey').value = '';
+    renderIa();
+    toast('IA en ligne activée');
+  } catch (err) {
+    toast(err.code === 401 || err.code === 403 ? 'Clé refusée par Groq' : 'Groq injoignable, réessaie');
+  } finally { $('iaSave').disabled = false; }
+};
+$('iaStop').onclick = () => { localStorage.removeItem(IA_CLE); renderIa(); toast('IA en ligne désactivée, clé effacée'); };
 
 // Assiette en cours : plusieurs aliments, chacun avec ses grammes.
 // linked = repas déjà ajouté à la journée : toute correction de l'assiette le met à jour aussitôt.
@@ -1633,7 +1736,7 @@ function drawSel() {
       <input class="pg" data-i="${n}" type="number" inputmode="numeric" min="0" value="${i.grams}" aria-label="Grammes de ${esc(i.name)}" style="width:80px"> <small>g</small>
       <button class="btn ghost pdel" data-i="${n}" aria-label="Retirer ${esc(i.name)}" style="width:auto;margin:0;padding:4px 12px">×</button>
       ${i.autres && i.autres.length ? `<div class="chips" style="width:100%"><small style="width:100%">Pas ça ? Touche le bon plat :</small>
-        ${i.autres.map(a => `<button class="chip palt" data-i="${n}" data-n="${esc(a)}">${esc(a)}</button>`).join('')}</div>` : ''}
+        ${i.autres.map((a, k) => `<button class="chip palt" data-i="${n}" data-a="${k}">${esc(a.name)}</button>`).join('')}</div>` : ''}
     </div>`).join('');
   const change = () => { syncPlate(); drawTot(); };
   const grams = v => Math.max(0, +v || 0);
@@ -1645,8 +1748,9 @@ function drawSel() {
     drawSel(); drawList();
   });
   document.querySelectorAll('.palt').forEach(el => el.onclick = () => {
-    const old = plate[+el.dataset.i], it = plateItem(el.dataset.n);
-    it.autres = [old.name].concat(old.autres.filter(a => a !== it.name));
+    const { autres, ...old } = plate[+el.dataset.i], choix = autres[+el.dataset.a];
+    // Grammes : ceux du plat choisi (portion type), sinon ceux estimés sur la photo
+    const it = { grams: old.grams, ...choix, autres: [old].concat(autres.filter(a => a !== choix)) };
     plate[+el.dataset.i] = it;
     noteChoix(it.name); syncPlate(); drawSel();
   });
@@ -1665,13 +1769,21 @@ function addPlate() {
 }
 async function runAnalyze(canvas, job, meal, day) {
   const say = t => { if (job === recoJob && $('plateNote')) $('plateNote').textContent = t; };
-  let note;
+  let note, secours = '';
   try {
     await new Promise(r => setTimeout(r, 30)); // laisse l'aperçu s'afficher
-    const plats = await recognize(photoZones(canvas), job, p =>
-      say(p < 99 ? `Préparation de la reconnaissance : ${p} % (seulement la première fois)…` : 'Analyse de la photo en cours…'));
-    if (job !== recoJob) return; // une autre photo a été prise entre-temps
-    const items = plats.map(p => ({ ...plateItem(p.nom), autres: p.autres })).filter(i => i.name);
+    let items = null;
+    if (iaCle()) {
+      try { items = await iaAnalyse(canvas); }
+      catch (err) { secours = iaRaison(err) + ' Analyse faite sur ton téléphone. '; }
+      if (job !== recoJob) return; // une autre photo a été prise entre-temps
+    }
+    if (!items) {
+      const plats = await recognize(photoZones(canvas), job, p =>
+        say(p < 99 ? `Préparation de la reconnaissance : ${p} % (seulement la première fois)…` : 'Analyse de la photo en cours…'));
+      if (job !== recoJob) return;
+      items = plats.map(p => ({ ...plateItem(p.nom), autres: p.autres.map(plateItem).filter(Boolean) })).filter(i => i.name);
+    }
     if (items.length) {
       plate = plate.concat(items.filter(i => !plate.some(p => p.name === i.name)));
       if (linked) syncPlate(); else linkPlate(meal, day);
@@ -1682,7 +1794,7 @@ async function runAnalyze(canvas, job, meal, day) {
     if (job !== recoJob) return;
     note = "La reconnaissance n'a pas pu démarrer (connexion nécessaire la première fois). Rien n'a été ajouté : cherche chaque aliment ci-dessous.";
   }
-  renderComposer(note);
+  renderComposer(secours + note);
 }
 $('plateOpen').onclick = () => {
   if (linked) closePlate();
@@ -1849,6 +1961,7 @@ function refresh() {
   renderWeekly();
   renderPush();
   renderRc();
+  renderIa();
   pushSync();
   renderProfil();
   renderRem();
@@ -2633,7 +2746,7 @@ async function wipeAll() {
   }
   await pushDisable();
   ['kalia', 'kalia-account', 'kalia-session', 'kalia-bk', 'kalia-rem-sent', 'kalia-sleep-lead', 'kalia-sleep-wake',
-   'kalia-push-id', 'kalia-push-on', 'kalia-push-sig', 'kalia-dev'].forEach(k => localStorage.removeItem(k));
+   'kalia-push-id', 'kalia-push-on', 'kalia-push-sig', 'kalia-dev', IA_CLE].forEach(k => localStorage.removeItem(k));
   await forgetPassword();
   db = {};
   location.reload();

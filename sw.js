@@ -1,4 +1,4 @@
-const CACHE = 'nutriclic-v11';
+const CACHE = 'nutriclic-v12';
 // Modèle de reconnaissance (60 Mo) : cache à part, conservé d'une version de l'app à l'autre.
 // Changer ce numéro quand un fichier de reco/ change.
 const RECO = 'nutriclic-reco-1';
