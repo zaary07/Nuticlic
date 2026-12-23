@@ -836,12 +836,8 @@ const FOODS = [
   ['Croissant', 406], ['Pizza margherita', 266], ['Huile d\'olive', 884], ['Beurre', 717],
   ['Flocons d\'avoine (cru)', 370], ['Miel', 304]
 ];
-// Reconnaissance d'aliments sur le téléphone : aucun serveur, aucune clé. La photo ne quitte pas l'appareil.
-const FOOD_LIBS = [
-  'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js',
-  'https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js'
-];
 // Catalogue : [nom, cuisine, kcal pour 100 g, portion typique en g]. Valeurs indicatives.
+// La photo ne reconnaît que les plats décrits dans reco/plats.json : garder les mêmes noms.
 const CATALOG = [
   ['Riz blanc cuit', 'Base', 130, 180], ['Pâtes cuites', 'Base', 158, 180],
   ['Pommes de terre cuites', 'Base', 87, 200], ['Purée de pommes de terre', 'Base', 100, 200],
@@ -924,16 +920,49 @@ const CATALOG = [
   ['Mousse au chocolat', 'France', 250, 100], ['Tarte aux pommes', 'France', 240, 120],
   ['Omelette (2 œufs)', 'France', 150, 120], ['Raclette (fromage et pommes de terre)', 'France', 230, 350],
   ['Bouillabaisse', 'France', 70, 400], ['Rillettes', 'France', 450, 30],
-];
-// Suggestion de la photo : catégorie reconnue (anglais, ImageNet) -> plat du catalogue
-const MODEL_MAP = [
-  ['cheeseburger', 'Hamburger'], ['hotdog', 'Hot-dog'], ['pizza', 'Pizza margherita'], ['burrito', 'Burrito'],
-  ['carbonara', 'Carbonara'], ['spaghetti squash', 'Courge spaghetti (cuite)'], ['mashed potato', 'Purée de pommes de terre'],
-  ['meat loaf', 'Pain de viande'], ['potpie', 'Tourte'], ['hot pot', 'Potée ou ragoût'], ['consomme', 'Bouillon'],
-  ['soup bowl', 'Soupe'], ['trifle', 'Dessert crémeux'], ['ice cream', 'Glace (2 boules)'], ['pretzel', 'Bretzel'],
-  ['bagel', 'Bagel'], ['french loaf', 'Baguette'], ['guacamole', 'Guacamole'], ['banana', 'Banane'],
-  ['granny smith', 'Pomme'], ['broccoli', 'Brocoli (cuit)'], ['cauliflower', 'Chou-fleur (cuit)'],
-  ['cucumber', 'Concombre'], ['bell pepper', 'Poivron'], ['mushroom', 'Champignons']
+  // Ajouts : plats du Pakistan et accompagnements
+  ['Curry de poulet (salan)', 'Pakistan', 140, 300],
+  ['Karahi (mouton)', 'Pakistan', 190, 300],
+  ['Keema (viande hachée)', 'Pakistan', 200, 200],
+  ['Aloo keema (viande hachée, pommes de terre)', 'Pakistan', 160, 250],
+  ['Paye (pieds de mouton)', 'Pakistan', 110, 350],
+  ['Karhi pakora', 'Pakistan', 110, 250],
+  ['Shami kebab', 'Pakistan', 210, 80],
+  ['Bun kebab', 'Pakistan', 240, 180],
+  ['Paratha roll (poulet)', 'Pakistan', 250, 200],
+  ['Naan au keema', 'Pakistan', 290, 150],
+  ['Poisson frit (Lahori)', 'Pakistan', 230, 150],
+  ['Kabuli pulao', 'Pakistan', 180, 300],
+  ['Daal chawal (riz et lentilles)', 'Pakistan', 125, 350],
+  ['Riz et curry de poulet', 'Pakistan', 140, 400],
+  ['Dahi bhalla', 'Pakistan', 150, 200],
+  ['Halwa de semoule (sooji)', 'Pakistan', 320, 100],
+  ['Ras malai', 'Pakistan', 220, 100],
+  ['Falooda', 'Pakistan', 130, 300],
+  ['Aloo gobi (pommes de terre, chou-fleur)', 'Inde / Pakistan', 90, 200],
+  ['Aloo matar (pommes de terre, petits pois)', 'Inde / Pakistan', 100, 250],
+  ['Bhindi masala (gombos)', 'Inde / Pakistan', 100, 200],
+  ['Curry d\'œufs (anda)', 'Inde / Pakistan', 130, 250],
+  ['Curry de poisson', 'Inde / Pakistan', 120, 250],
+  ['Paneer masala', 'Inde / Pakistan', 190, 250],
+  ['Khichdi (riz et lentilles)', 'Inde / Pakistan', 120, 250],
+  ['Gol gappa / pani puri', 'Inde / Pakistan', 200, 120],
+  ['Chaat (papri)', 'Inde / Pakistan', 170, 200],
+  ['Jalebi', 'Inde / Pakistan', 380, 60],
+  ['Rasgulla', 'Inde / Pakistan', 190, 80],
+  ['Barfi', 'Inde / Pakistan', 400, 40],
+  ['Laddu', 'Inde / Pakistan', 430, 40],
+  ['Gajar halwa (carottes)', 'Inde / Pakistan', 230, 120],
+  ['Kulfi', 'Inde / Pakistan', 210, 80],
+  ['Ailes de poulet', 'USA', 250, 150],
+  ['Pain à l\'ail', 'Italie', 330, 60],
+  ['Sandwich grillé', 'USA', 260, 150],
+  ['Omelette garnie (fromage, légumes)', 'Base', 170, 180],
+  ['Pain de seigle', 'Base', 250, 50],
+  ['Épinards à la crème', 'Base', 90, 150],
+  ['Salade composée (tomate, concombre, oignon)', 'Base', 30, 100],
+  ['Tomates', 'Base', 18, 100],
+  ['Salami', 'Base', 400, 30],
 ];
 const CUIS = [['Toutes', 'Toutes les cuisines'], ['France', 'France'], ['Inde', 'Inde'], ['Pakistan', 'Pakistan'],
   ['Japon', 'Japon'], ['Chine', 'Chine'], ['Italie', 'Italie'], ['Mexique', 'Mexique'],
@@ -1160,7 +1189,6 @@ let curDay = today();
 let mealSel = defaultMeal();
 let goalSel = 'perte';
 let pick = null;
-let photo = null;
 
 function defaultMeal() {
   const h = new Date().getHours();
@@ -1169,14 +1197,14 @@ function defaultMeal() {
 function dayEntries(d) { return (db.log && db.log[d]) || []; }
 function dayTotal(d) { return dayEntries(d).reduce((s, e) => s + e.kcal, 0) + dayDrinks(d).reduce((s, e) => s + e.kcal, 0); }
 
-function addEntry(name, kcal, meal, detail) {
+function addEntry(name, kcal, meal, detail, day = curDay) {
   db.log = db.log || {};
   const e = { id: Date.now(), name, kcal: Math.round(kcal) || 0, meal };
   if (detail) e.detail = detail;
-  db.log[curDay] = dayEntries(curDay).concat(e);
+  db.log[day] = dayEntries(day).concat(e);
   save(); refresh();
   toast(`Ajouté à ${meal.toLowerCase()} · ${fmt(kcal)} kcal`);
-  return { day: curDay, id: e.id, meal };
+  return { day, id: e.id, meal };
 }
 
 // ---------- Accueil ----------
@@ -1425,148 +1453,241 @@ $('mixSaved').onclick = e => {
   }
 };
 
-// Photo
+// Photo : reconnaissance des plats sur le téléphone, puis ajout automatique à la journée
 $('photo').onchange = async e => {
   const f = e.target.files[0];
+  e.target.value = ''; // permet de reprendre la même photo
   if (!f) return;
-  const img = new Image();
-  img.src = URL.createObjectURL(f);
-  await img.decode();
-  const s = Math.min(1, 1024 / Math.max(img.width, img.height));
-  const c = document.createElement('canvas');
-  c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
-  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-  photo = c.toDataURL('image/jpeg', 0.85);
-  $('prev').src = photo;
-  $('prev').classList.remove('hide');
-  $('photoRes').innerHTML = '';
-  runAnalyze();
+  const job = ++recoJob, meal = mealSel, day = curDay;
+  // Nouvelle photo, nouvelle assiette. Seuls restent les aliments cherchés à la main et pas encore ajoutés.
+  if (linked || plate.some(i => i.autres)) { plate = []; linked = null; }
+  renderComposer('Analyse de la photo en cours…');
+  const url = URL.createObjectURL(f);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    if (job !== recoJob) return;
+    const s = Math.min(1, 1024 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.width * s)); c.height = Math.max(1, Math.round(img.height * s));
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(img, 0, 0, c.width, c.height);
+    $('prev').src = c.toDataURL('image/jpeg', 0.85);
+    $('prev').classList.remove('hide');
+    await runAnalyze(c, job, meal, day);
+  } catch (err) {
+    if (job !== recoJob) return;
+    $('prev').classList.add('hide');
+    renderComposer("Cette photo n'a pas pu être lue. Réessaie, ou cherche chaque aliment ci-dessous.");
+  } finally { URL.revokeObjectURL(url); }
 };
 
-let foodModel = null;
-function loadScript(src) {
+// Zones analysées : la photo entière, puis des carrés qui se recouvrent, pour trouver plusieurs plats
+const RECO = 224, RECO_MOY = [0.48145466, 0.4578275, 0.40821073], RECO_ECT = [0.26862954, 0.26130258, 0.27577711];
+function photoZones(c) {
+  const w = c.width, h = c.height, zones = [[0, 0, w, h]];
+  for (const f of [0.66, 0.45]) {
+    const s = Math.min(w, h) * f;
+    const nx = Math.max(2, Math.ceil(w / s - 0.35)), ny = Math.max(2, Math.ceil(h / s - 0.35));
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) zones.push([(w - s) * i / (nx - 1), (h - s) * j / (ny - 1), s, s]);
+  }
+  return zones.map(z => zonePixels(c, z));
+}
+function zonePixels(src, [x, y, w, h]) {
+  // Réduction par moitiés : évite les pixels « sautés » sur les grandes photos
+  while (w > RECO * 2 || h > RECO * 2) {
+    const m = document.createElement('canvas');
+    m.width = Math.max(RECO, Math.round(w / 2)); m.height = Math.max(RECO, Math.round(h / 2));
+    m.getContext('2d').drawImage(src, x, y, w, h, 0, 0, m.width, m.height);
+    src = m; x = 0; y = 0; w = m.width; h = m.height;
+  }
+  const c = document.createElement('canvas');
+  c.width = c.height = RECO;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(src, x, y, w, h, 0, 0, RECO, RECO);
+  const d = g.getImageData(0, 0, RECO, RECO).data, n = RECO * RECO, out = new Float32Array(3 * n);
+  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) out[k * n + i] = (d[4 * i + k] / 255 - RECO_MOY[k]) / RECO_ECT[k];
+  return out;
+}
+
+let recoWorker = null, recoJob = 0;
+function recognize(zones, job, onProgress) {
   return new Promise((ok, ko) => {
-    const el = document.createElement('script');
-    el.src = src; el.onload = ok; el.onerror = () => ko(new Error('chargement'));
-    document.head.appendChild(el);
+    if (!recoWorker) recoWorker = new Worker('reco/worker.js', { type: 'module' });
+    const w = recoWorker;
+    const fin = () => { w.removeEventListener('message', recu); w.removeEventListener('error', rate); };
+    const recu = ({ data }) => {
+      if (data.avancement != null) { onProgress(data.avancement); return; }
+      if (data.id !== job) return;
+      fin();
+      if (data.erreur) ko(new Error(data.erreur)); else ok(data.plats);
+    };
+    const rate = () => { fin(); w.terminate(); if (recoWorker === w) recoWorker = null; ko(new Error('reconnaissance')); };
+    w.addEventListener('message', recu);
+    w.addEventListener('error', rate);
+    w.postMessage({ id: job, zones, bonus: recoBonus() }, zones.map(z => z.buffer));
   });
 }
-async function getFoodModel() {
-  if (foodModel) return foodModel;
-  if (!window.mobilenet) {
-    if (!window.tf) await loadScript(FOOD_LIBS[0]);
-    await loadScript(FOOD_LIBS[1]);
-  }
-  foodModel = await window.mobilenet.load({ version: 2, alpha: 1.0 });
-  return foodModel;
+// Coup de pouce aux plats du Pakistan et à ceux que tu as déjà choisis à la main
+function recoBonus() {
+  const choix = db.platsChoisis || {}, out = {};
+  CATALOG.forEach(x => { out[x[0]] = (x[1].includes('Pakistan') ? 0.5 : 0) + Math.min(1, 0.25 * (choix[x[0]] || 0)); });
+  return out;
 }
-// Suggestion : seulement si la catégorie est connue du catalogue et assez probable
-function matchModel(preds) {
-  for (const p of preds) {
-    if (p.probability < 0.15) continue;
-    const label = p.className.toLowerCase();
-    const row = MODEL_MAP.find(r => label.includes(r[0]));
-    const x = row && CATALOG.find(c => c[0] === row[1]);
-    if (x) return { name: x[0], per100: x[2], grams: x[3] };
-  }
-  return null;
+function noteChoix(name) {
+  db.platsChoisis = db.platsChoisis || {};
+  db.platsChoisis[name] = (db.platsChoisis[name] || 0) + 1;
+  save();
 }
 const fold = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function plateItem(name) {
+  const x = CATALOG.find(y => y[0] === name);
+  return x && { name: x[0], per100: x[2], grams: x[3] };
+}
 
-// Assiette en cours : plusieurs aliments, chacun avec ses grammes
-let plate = [];
+// Assiette en cours : plusieurs aliments, chacun avec ses grammes.
+// linked = repas déjà ajouté à la journée : toute correction de l'assiette le met à jour aussitôt.
+let plate = [], linked = null;
 const plateTotal = () => plate.reduce((t, i) => t + Math.round(i.per100 * i.grams / 100), 0);
+const plateName = () => 'Assiette : ' + plate.map(i => i.name).join(', ');
+const plateDetail = () => plate.map(i => `${i.name} ${i.grams} g`).join(' · ');
+
+function linkPlate(meal, day) {
+  linked = addEntry(plateName(), plateTotal(), meal, plateDetail(), day);
+}
+function unlinkPlate(remove) {
+  if (linked && remove) {
+    db.log[linked.day] = dayEntries(linked.day).filter(x => x.id !== linked.id);
+    save(); refresh();
+  }
+  linked = null;
+}
+function syncPlate() {
+  if (!linked) return;
+  const e = dayEntries(linked.day).find(x => x.id === linked.id);
+  if (!e) { linked = null; return; } // repas supprimé depuis l'accueil
+  e.name = plateName(); e.kcal = plateTotal(); e.detail = plateDetail();
+  save(); refresh();
+}
 
 function renderComposer(note) {
   $('photoRes').innerHTML = `
-    <p class="msg" id="plateNote" style="margin-top:12px">${esc(note)}</p>
-    <input id="plateQ" placeholder="Cherche un aliment : riz, poulet, naan, sushi…" autocomplete="off" style="margin-top:8px">
-    <select id="plateCuis" style="margin-top:6px">${CUIS.map(c => `<option value="${c[0]}">${c[1]}</option>`).join('')}</select>
-    <div id="plateList"></div>
+    <p class="msg" id="plateNote" role="status" style="margin-top:12px">${esc(note)}</p>
     <div id="plateSel" style="margin-top:10px"></div>
     <div id="plateTot" style="font-weight:700;margin-top:6px"></div>
-    <button class="btn" id="plateAdd" style="margin-top:8px">Ajouter l'assiette au repas</button>
-    <button class="btn ghost" id="plateClear">Vider l'assiette</button>`;
+    <input id="plateQ" placeholder="Ajouter un aliment : riz, poulet, naan…" autocomplete="off" style="margin-top:12px">
+    <select id="plateCuis" style="margin-top:6px">${CUIS.map(c => `<option value="${c[0]}">${c[1]}</option>`).join('')}</select>
+    <div id="plateList"></div>
+    <div id="plateAct"></div>`;
   $('plateQ').oninput = drawList;
   $('plateCuis').onchange = drawList;
-  $('plateAdd').onclick = addPlate;
-  $('plateClear').onclick = () => { plate = []; drawSel(); drawList(); };
   drawSel(); drawList();
+}
+function drawAct() {
+  $('plateAct').innerHTML = linked
+    ? `<button class="btn" id="plateOk">C'est bon</button>
+       <button class="btn ghost" id="plateUndo">Retirer de la journée</button>`
+    : `<button class="btn" id="plateAdd">Ajouter l'assiette au repas</button>
+       <button class="btn ghost" id="plateClear">Vider l'assiette</button>`;
+  if (linked) {
+    $('plateOk').onclick = () => { closePlate(); show('accueil'); };
+    $('plateUndo').onclick = () => {
+      unlinkPlate(true);
+      renderComposer("Retiré de la journée. Tu peux corriger l'assiette ci-dessous.");
+    };
+  } else {
+    $('plateAdd').onclick = addPlate;
+    $('plateClear').onclick = () => { plate = []; drawSel(); drawList(); };
+  }
+}
+function closePlate() {
+  plate = []; linked = null;
+  $('prev').classList.add('hide');
+  $('photoRes').innerHTML = '';
 }
 function drawList() {
   const typed = $('plateQ').value.trim();
   const q = fold(typed), c = $('plateCuis').value;
-  const hits = CATALOG.filter(x => (c === 'Toutes' || x[1].includes(c)) && (!q || fold(x[0]).includes(q))).slice(0, 40);
+  // Assiette déjà remplie : la liste ne s'ouvre que si on cherche, pour laisser voir le résultat
+  const hits = plate.length && !q && c === 'Toutes' ? []
+    : CATALOG.filter(x => (c === 'Toutes' || x[1].includes(c)) && (!q || fold(x[0]).includes(q))).slice(0, 40);
   $('plateList').innerHTML = hits.length
     ? hits.map(x => `<button class="btn ghost plateHit" style="margin-top:4px" data-n="${esc(x[0])}">${esc(x[0])} · ${x[2]} kcal/100 g</button>`).join('')
     : (typed ? `<button class="btn ghost plateHit" style="margin-top:4px" data-custom="1">Ajouter « ${esc(typed)} » (kcal à la main)</button>` : '');
   document.querySelectorAll('.plateHit').forEach(b => b.onclick = () => {
     if (b.dataset.custom) plate.push({ name: typed, per100: 0, grams: 100, custom: true });
-    else { const x = CATALOG.find(y => y[0] === b.dataset.n); plate.push({ name: x[0], per100: x[2], grams: x[3] }); }
+    else { plate.push(plateItem(b.dataset.n)); noteChoix(b.dataset.n); }
     $('plateQ').value = '';
-    drawList(); drawSel();
+    syncPlate(); drawSel(); drawList();
   });
 }
 function drawSel() {
   $('plateSel').innerHTML = plate.map((i, n) => `
-    <div class="it">
-      <div class="n"><b>${esc(i.name)}</b>${i.custom
+    <div class="it" style="flex-wrap:wrap">
+      <div class="n"><b style="white-space:normal">${esc(i.name)}</b>${i.custom
         ? `<small><input class="pk100" data-i="${n}" type="number" value="${i.per100 || ''}" placeholder="kcal" style="width:90px"> kcal / 100 g</small>`
         : `<small>${i.per100} kcal / 100 g</small>`}</div>
-      <input class="pg" data-i="${n}" type="number" inputmode="numeric" value="${i.grams}" style="width:80px"> <small>g</small>
-      <button class="btn ghost pdel" data-i="${n}" style="width:auto;padding:4px 12px">×</button>
+      <input class="pg" data-i="${n}" type="number" inputmode="numeric" min="0" value="${i.grams}" aria-label="Grammes de ${esc(i.name)}" style="width:80px"> <small>g</small>
+      <button class="btn ghost pdel" data-i="${n}" aria-label="Retirer ${esc(i.name)}" style="width:auto;margin:0;padding:4px 12px">×</button>
+      ${i.autres && i.autres.length ? `<div class="chips" style="width:100%"><small style="width:100%">Pas ça ? Touche le bon plat :</small>
+        ${i.autres.map(a => `<button class="chip palt" data-i="${n}" data-n="${esc(a)}">${esc(a)}</button>`).join('')}</div>` : ''}
     </div>`).join('');
-  document.querySelectorAll('.pg').forEach(el => el.oninput = () => { plate[+el.dataset.i].grams = +el.value || 0; drawTot(); });
-  document.querySelectorAll('.pk100').forEach(el => el.oninput = () => { plate[+el.dataset.i].per100 = +el.value || 0; drawTot(); });
-  document.querySelectorAll('.pdel').forEach(el => el.onclick = () => { plate.splice(+el.dataset.i, 1); drawSel(); });
+  const change = () => { syncPlate(); drawTot(); };
+  const grams = v => Math.max(0, +v || 0);
+  document.querySelectorAll('.pg').forEach(el => el.oninput = () => { plate[+el.dataset.i].grams = grams(el.value); change(); });
+  document.querySelectorAll('.pk100').forEach(el => el.oninput = () => { plate[+el.dataset.i].per100 = grams(el.value); change(); });
+  document.querySelectorAll('.pdel').forEach(el => el.onclick = () => {
+    plate.splice(+el.dataset.i, 1);
+    if (plate.length) syncPlate(); else unlinkPlate(true);
+    drawSel(); drawList();
+  });
+  document.querySelectorAll('.palt').forEach(el => el.onclick = () => {
+    const old = plate[+el.dataset.i], it = plateItem(el.dataset.n);
+    it.autres = [old.name].concat(old.autres.filter(a => a !== it.name));
+    plate[+el.dataset.i] = it;
+    noteChoix(it.name); syncPlate(); drawSel();
+  });
   drawTot();
 }
 function drawTot() {
-  $('plateTot').textContent = plate.length ? "Total de l'assiette : " + fmt(plateTotal()) + ' kcal' : '';
+  $('plateTot').textContent = !plate.length ? ''
+    : "Total de l'assiette : " + fmt(plateTotal()) + ' kcal' + (linked ? ' · ajouté à ' + linked.meal.toLowerCase() : '');
+  drawAct();
 }
 function addPlate() {
   if (!plate.length) { toast('Ajoute au moins un aliment'); return; }
-  const total = plateTotal();
-  if (!total) { toast('Indique les grammes et les kcal'); return; }
-  const items = plate.map(i => ({ ...i }));
-  const ref = addEntry('Assiette : ' + items.map(i => i.name).join(', '), total, mealSel,
-    items.map(i => `${i.name} ${i.grams} g`).join(' · '));
-  plate = []; photo = null; $('prev').classList.add('hide');
-  $('photoRes').innerHTML = `
-    <p class="msg" id="phLine" style="color:var(--accent);font-weight:700;font-size:14px;margin-top:14px">Ajouté à ${esc(mealSel.toLowerCase())} : ${fmt(total)} kcal</p>
-    <button class="btn ghost" id="pUndo">Retirer de la journée</button>
-    <button class="btn ghost" id="pNew">Nouvelle assiette</button>`;
-  $('pUndo').onclick = () => {
-    db.log[ref.day] = dayEntries(ref.day).filter(x => x.id !== ref.id);
-    save(); refresh();
-    plate = items;
-    renderComposer("Retiré de la journée. Tu peux corriger l'assiette ci-dessous.");
-  };
-  $('pNew').onclick = () => renderComposer('Cherche les aliments de la prochaine assiette, ou prends une photo.');
+  if (!plateTotal()) { toast('Indique les grammes et les kcal'); return; }
+  linkPlate(mealSel, curDay);
+  renderComposer('Assiette ajoutée à la journée. Tu peux encore la corriger : le total suit.');
 }
-async function runAnalyze() {
-  if (!photo) return;
-  const job = photo;
-  renderComposer('Analyse de la photo en cours… tu peux déjà chercher les aliments.');
+async function runAnalyze(canvas, job, meal, day) {
+  const say = t => { if (job === recoJob && $('plateNote')) $('plateNote').textContent = t; };
   let note;
   try {
-    const model = await getFoodModel();
-    const img = new Image();
-    img.src = job;
-    await img.decode();
-    const item = matchModel(await model.classify(img, 5));
-    if (!item) note = "Je n'ai pas reconnu l'aliment sur la photo. Cherche chaque aliment ci-dessous.";
-    else if (!plate.length) { plate.push(item); note = 'Reconnu sur la photo : ' + item.name + '. Vérifie la quantité.'; }
-    else note = 'La photo ressemble à « ' + item.name + ' ». Ajoute-le si besoin.';
+    await new Promise(r => setTimeout(r, 30)); // laisse l'aperçu s'afficher
+    const plats = await recognize(photoZones(canvas), job, p =>
+      say(p < 99 ? `Préparation de la reconnaissance : ${p} % (seulement la première fois)…` : 'Analyse de la photo en cours…'));
+    if (job !== recoJob) return; // une autre photo a été prise entre-temps
+    const items = plats.map(p => ({ ...plateItem(p.nom), autres: p.autres })).filter(i => i.name);
+    if (items.length) {
+      plate = plate.concat(items.filter(i => !plate.some(p => p.name === i.name)));
+      if (linked) syncPlate(); else linkPlate(meal, day);
+      note = (items.length > 1 ? items.length + ' plats reconnus et ajoutés' : 'Plat reconnu et ajouté')
+        + ' à la journée. Vérifie les plats et les grammes : le total suit tes corrections.';
+    } else note = "Je n'ai pas reconnu de plat sur la photo. Rien n'a été ajouté : cherche chaque aliment ci-dessous.";
   } catch (err) {
-    note = "La reconnaissance automatique n'est pas disponible sur ce téléphone. Cherche chaque aliment ci-dessous.";
+    if (job !== recoJob) return;
+    note = "La reconnaissance n'a pas pu démarrer (connexion nécessaire la première fois). Rien n'a été ajouté : cherche chaque aliment ci-dessous.";
   }
-  if (photo !== job) return;
-  if ($('plateNote')) $('plateNote').textContent = note; else renderComposer(note);
-  drawSel(); drawList();
+  renderComposer(note);
 }
-$('plateOpen').onclick = () => renderComposer('Cherche chaque aliment ci-dessous, ou prends une photo pour une suggestion.');
-
+$('plateOpen').onclick = () => {
+  if (linked) closePlate();
+  renderComposer('Cherche chaque aliment ci-dessous, ou prends une photo.');
+};
 
 // ---------- Profil ----------
 const PROFILE_KEYS = ['prenom', 'nom', 'naissance', 'sexe', 'taille', 'poids', 'visee', 'activite'];

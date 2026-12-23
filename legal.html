@@ -39,8 +39,7 @@
   <p>
     Le site est hébergé par GitHub Pages (GitHub, Inc., États-Unis).
     Si tu actives les rappels, leur envoi passe par un service Cloudflare Workers (Cloudflare, Inc.).
-    Si tu utilises l’analyse photo, les photos sont transmises au fournisseur d’intelligence artificielle
-    configuré : <span class="ph">[à préciser]</span>.
+    L’analyse photo se fait sur ton téléphone : les photos ne sont transmises à personne.
   </p>
 
   <h2>3. Données traitées</h2>
@@ -49,7 +48,7 @@
     <li>adresse email de récupération, si tu la fournis, conservée par le service de rappels ;</li>
     <li>profil : prénom, nom, date de naissance, sexe, taille, poids, objectif et niveau d’activité ;</li>
     <li>journal alimentaire, boissons, pesées, durées de sommeil et paramètres de rappels ;</li>
-    <li>photos d’assiette, uniquement lorsque tu demandes une analyse.</li>
+    <li>photos d’assiette, analysées sur ton téléphone et non conservées.</li>
   </ul>
   <p>
     Le poids, l’alimentation et le sommeil sont des données de santé au sens du RGPD.
@@ -63,12 +62,11 @@
 
   <h2>5. Données envoyées à des services tiers</h2>
   <ul>
-    <li><strong>Analyse photo</strong> : la photo est envoyée au service d’analyse uniquement quand tu lances une estimation.</li>
     <li><strong>Rappels</strong> : si tu les actives, le service de rappels reçoit un identifiant aléatoire, l’abonnement
       aux notifications de ton navigateur, ton fuseau horaire et tes horaires de rappels. Il ne reçoit ni ton nom,
       ni ton poids, ni ton alimentation. Désactiver les rappels ou supprimer ton compte efface ces informations.</li>
     <li><strong>Réinitialisation du mot de passe</strong> : si tu as fourni une adresse, le code à 6 chiffres est envoyé par courriel via un prestataire d’envoi (Resend, États-Unis : <span class="ph">[encadrement du transfert hors UE à compléter]</span>). L’adresse et le code sont supprimés quand tu supprimes ton compte ou quand le code expire.</li>
-    <li><strong>Photo de l’assiette</strong> : analysée sur ton téléphone, elle n’est envoyée à personne et n’est pas conservée. Le modèle de reconnaissance est chargé depuis les sites jsDelivr et tfhub.dev, qui reçoivent l’adresse de ton appareil.</li>
+    <li><strong>Photo de l’assiette</strong> : analysée sur ton téléphone, elle n’est envoyée à personne et n’est pas conservée. Le modèle de reconnaissance est téléchargé depuis ce site, une seule fois.</li>
     <li><strong>Recherche d’aliments</strong> : quand tu cherches un aliment ou un code-barres, le terme ou le numéro
       est envoyé à Open Food Facts, une base de données ouverte.</li>
   </ul>
